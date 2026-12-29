@@ -6,7 +6,7 @@
 
 **Give it a business's old website. Get back a better one, online and ready to pitch.**
 
-[![Installers](https://img.shields.io/github/actions/workflow/status/hunterrholderfield/Relaunch/build.yml?branch=main&label=installers&color=00607f)](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml)
+[![Installers](https://img.shields.io/github/actions/workflow/status/hunterrholderfield/Relaunch/build.yml?branch=main&label=installers)](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/github/license/hunterrholderfield/Relaunch?color=00607f)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-00607f)
 ![Built with Electron](https://img.shields.io/badge/built%20with-Electron-00607f)
