@@ -7,8 +7,8 @@ import type { Redirect } from './redirects'
 export type SiteFiles = Map<string, Buffer>
 export type Target = 'vercel' | 'netlify' | 'cloudflare-temp'
 
-export const MARKER_PATH = '.well-known/relaunch.txt'
-export const markerText = (projectId: string) => `relaunch:${projectId}\n`
+export const MARKER_PATH = '.well-known/curbpeal.txt'
+export const markerText = (projectId: string) => `curbpeal:${projectId}\n`
 
 /** Host config is always generated here, so versions written by the model are ignored. */
 const HOST_CONFIG = new Set(['vercel.json', '_headers', '_redirects', 'netlify.toml', 'wrangler.toml', 'wrangler.json', 'wrangler.jsonc'])
@@ -115,7 +115,7 @@ function preparePage(html: string, file: string, files: SiteFiles, o: { preview:
   return $.html()
 }
 
-const RIBBON = '<div role="note" data-relaunch-ribbon style="all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483000;pointer-events:none;'
+const RIBBON = '<div role="note" data-curbpeal-ribbon style="all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483000;pointer-events:none;'
   + 'max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px 11px;border-radius:999px;background:rgba(17,19,24,.84);color:#fff;'
   + 'font:500 11px/1.35 system-ui,-apple-system,\'Segoe UI\',Roboto,sans-serif">Concept redesign, not the official website</div>'
 

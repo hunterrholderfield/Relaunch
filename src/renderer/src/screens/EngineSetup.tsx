@@ -31,7 +31,7 @@ export function EngineSetup({ settings, onReady }: { settings: SettingsView; onR
       <div><h3><Terminal size={17} aria-hidden />Claude Code on this computer</h3>
         {settings.claudeCode.found
           ? <><p>Found{settings.claudeCode.version ? ` version ${settings.claudeCode.version}` : ''}. Uses the account you are already signed in to.</p><Button kind="primary" busy={code.busy} onClick={useCode}>Use Claude Code</Button></>
-          : <><p>Not found here. Install it, sign in once, then check again.</p><div className="row"><Button busy={code.busy} onClick={again}>Check again</Button><LinkOut href={LINKS.claudeCode}>How to install it</LinkOut></div>{checked && !code.busy && <p className="hint" role="status">Still not found. If you just installed it, restart Relaunch.</p>}</>}
+          : <><p>Not found here. Install it, sign in once, then check again.</p><div className="row"><Button busy={code.busy} onClick={again}>Check again</Button><LinkOut href={LINKS.claudeCode}>How to install it</LinkOut></div>{checked && !code.busy && <p className="hint" role="status">Still not found. If you just installed it, restart Curbpeal.</p>}</>}
         {code.error && <Note kind="error">{code.error}</Note>}
       </div>
     </div>

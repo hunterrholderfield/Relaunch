@@ -14,7 +14,7 @@ const get = (path: string, headers = {}) => new Promise<{ status: number; body: 
   }).on('error', reject).end())
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), 'relaunch-'))
+  root = await mkdtemp(join(tmpdir(), 'curbpeal-'))
   const site = join(root, 'a/site')
   await mkdir(join(site, 'blog'), { recursive: true }); await mkdir(join(root, 'a/site-secret')); await mkdir(join(root, 'b/site'), { recursive: true })
   await writeFile(join(root, 'a/project.json'), 'SECRET'); await writeFile(join(root, 'a/site-secret/x.txt'), 'SECRET')

@@ -1,4 +1,4 @@
-# Relaunch
+# Curbpeal
 
 A desktop app for Windows, macOS and Linux. Give it a business's website and pick a Claude model. It captures the site,
 reviews it, writes a mock-up plan, builds a better website, publishes a preview you can pitch, and then works out the DNS
@@ -23,7 +23,7 @@ Either way works, chosen in the app:
 Previews are hidden from search engines and carry a "concept" ribbon until you go live.
 
 ## Where things are kept
-Projects are plain folders in `Documents/Relaunch Projects`. Keys are encrypted with the operating system's keychain.
+Projects are plain folders in `Documents/Curbpeal Projects`. Keys are encrypted with the operating system's keychain.
 
 ## Develop
     npm run typecheck

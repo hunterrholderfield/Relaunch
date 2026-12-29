@@ -37,7 +37,7 @@ describe('Vercel', () => {
     expect(dep[0]!.body).toMatchObject({ project: 'prj_1', target: 'production', projectSettings: { framework: null } })
     expect(dep[0]!.body.files.map((f: any) => f.file)).toEqual(expect.arrayContaining(['index.html', 'vercel.json', 'proposal/index.html', 'img/a b.png']))
     expect(calls.filter(c => c.path === '/v2/files')).toHaveLength(2)
-    expect(calls.every(c => c.headers.get('authorization') === 'Bearer tok_v' && c.headers.get('user-agent') === 'Relaunch-App')).toBe(true)
+    expect(calls.every(c => c.headers.get('authorization') === 'Bearer tok_v' && c.headers.get('user-agent') === 'Curbpeal-App')).toBe(true)
     expect(ctx.logs.join(' ')).toContain('non-commercial')
   })
 

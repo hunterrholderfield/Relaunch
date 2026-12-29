@@ -34,7 +34,7 @@ export const capture = (over: Partial<Capture> = {}): Capture => ({
 })
 
 export async function makeJob(over: Partial<JobContext['project']> = {}) {
-  const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'relaunch-ai-')))
+  const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'curbpeal-ai-')))
   const c = capture()
   await fs.mkdir(path.join(dir, 'capture/assets'), { recursive: true })
   await fs.mkdir(path.join(dir, 'capture/screens'), { recursive: true })

@@ -43,12 +43,12 @@ if (scene !== 'first-run' && scene !== 'empty') {
   seed('penhallow', 'Penhallow Joinery', 'https://penhallowjoinery.example/', 'publish', 60 * 26, { deployment: deployment({ versionId: 'v1' }) })
   seed('quayside', 'Quayside Dental', 'https://quaysidedental.example/', 'golive', 60 * 50, { deployment: deployment({ preview: false }), golive: sample.golive })
   seed('fern', 'Fern Street Pilates', 'https://fernstreetpilates.example/', 'golive', 60 * 24 * 9, { deployment: deployment({ preview: false, url: 'https://fernstreetpilates.example', proposalUrl: undefined as never }), golive: { ...sample.golive, domain: 'fernstreetpilates.example', status: 'live', sslReady: true, changes: sample.golive.changes.map(c => ({ ...c, done: true })) } })
-  seed('lumen', 'Lumen Lighting', 'https://lumenlighting.example/', 'publish', 60 * 24 * 20, { archived: true, deployment: deployment({ host: 'cloudflare-temp', url: 'https://relaunch-lumen-7f3.workers.dev', proposalUrl: 'https://relaunch-lumen-7f3.workers.dev/proposal', expiresAt: new Date(Date.now() + 47 * 60_000).toISOString(), claimUrl: 'https://dash.cloudflare.com/claim-preview?claimToken=example-9b1f' }) })
+  seed('lumen', 'Lumen Lighting', 'https://lumenlighting.example/', 'publish', 60 * 24 * 20, { archived: true, deployment: deployment({ host: 'cloudflare-temp', url: 'https://curbpeal-lumen-7f3.workers.dev', proposalUrl: 'https://curbpeal-lumen-7f3.workers.dev/proposal', expiresAt: new Date(Date.now() + 47 * 60_000).toISOString(), claimUrl: 'https://dash.cloudflare.com/claim-preview?claimToken=example-9b1f' }) })
   seed('halted', 'Brackley Cycles', 'https://brackleycycles.example/', 'plan', 60 * 24 * 12, {})
   boxes.get('halted')!.log.push({ at: at(60 * 24 * 12), stage: 'build', level: 'info', message: 'Build stopped.' })
 }
 let settings: SettingsView = {
-  projectsDir: '/Users/sam/Documents/Relaunch', defaultEngine: 'api', defaultModel: 'claude-opus-5-6', defaultEffort: 'high', pauseAfterPlan: true, defaultHost: 'vercel',
+  projectsDir: '/Users/sam/Documents/Curbpeal', defaultEngine: 'api', defaultModel: 'claude-opus-5-6', defaultEffort: 'high', pauseAfterPlan: true, defaultHost: 'vercel',
   agency: { name: 'Northlight Web', email: 'hello@northlight.example', phone: '01632 960 010', website: 'northlight.example' },
   secrets: { anthropic: scene !== 'first-run', vercel: scene !== 'first-run', netlify: false }, secureStorage: scene !== 'first-run', claudeCode: scene === 'first-run' ? { found: false } : { found: true, version: '2.4.1' }, npxFound: false
 }

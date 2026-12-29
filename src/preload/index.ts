@@ -25,4 +25,4 @@ const api: Record<string, unknown> = {
 for (const [group, methods] of Object.entries(CHANNELS)) {
   api[group] = Object.fromEntries(methods.map((m) => [m, (...args: unknown[]) => call(`${group}.${m}`, args)]))
 }
-contextBridge.exposeInMainWorld('relaunch', api as unknown as Api)
+contextBridge.exposeInMainWorld('curbpeal', api as unknown as Api)

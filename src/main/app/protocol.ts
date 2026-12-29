@@ -3,14 +3,14 @@ import { protocol } from 'electron'
 import { resolveInside } from './files'
 import { mimeType } from './server'
 
-const SCHEME = 'relaunch-media'
+const SCHEME = 'curbpeal-media'
 
 /** Must run before the app is ready. */
 export function registerMediaScheme() {
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 }
 
-/** relaunch-media://<project id>/<path>: images inside that project's folder, nothing else. */
+/** curbpeal-media://<project id>/<path>: images inside that project's folder, nothing else. */
 export function serveMedia(projectDir: (id: string) => string) {
   protocol.handle(SCHEME, async (req) => {
     const none = new Response(null, { status: 404 })

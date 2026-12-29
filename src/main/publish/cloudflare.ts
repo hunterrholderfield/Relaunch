@@ -26,7 +26,7 @@ export async function deployTemporary(ctx: HostContext, files: SiteFiles, name: 
   if (big) throw new Error(`${big[0]} is larger than 5 MB, which Cloudflare's temporary previews do not allow. Ask for a smaller version of it, or connect Vercel or Netlify in Settings.`)
 
   const home = await tempHome(key)
-  const work = await mkdtemp(join(tmpdir(), 'relaunch-publish-'))
+  const work = await mkdtemp(join(tmpdir(), 'curbpeal-publish-'))
   try {
     for (const [path, data] of files) {
       const abs = join(work, 'site', ...path.split('/'))
@@ -67,7 +67,7 @@ async function tempHome(key: string): Promise<string> {
   }
   const known = homes.get(key)
   if (known) return known.dir
-  const dir = await mkdtemp(join(tmpdir(), 'relaunch-cf-')) // readable by this user only
+  const dir = await mkdtemp(join(tmpdir(), 'curbpeal-cf-')) // readable by this user only
   homes.set(key, { dir, expires: Date.now() + 3_600_000 })
   return dir
 }

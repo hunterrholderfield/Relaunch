@@ -23,7 +23,7 @@ export function createBrowser(): PageBrowser {
 
   const isolated = (): Session => {
     if (ses) return ses
-    ses = session.fromPartition(`relaunch-capture-${process.pid}-${++count}`, { cache: true }) // no "persist:" prefix: memory only
+    ses = session.fromPartition(`curbpeal-capture-${process.pid}-${++count}`, { cache: true }) // no "persist:" prefix: memory only
     ses.setUserAgent(DESKTOP_UA, 'en-US,en')
     ses.setPermissionRequestHandler((_wc, _permission, done) => done(false))
     ses.setPermissionCheckHandler(() => false)

@@ -9,7 +9,7 @@ const APEX_IP = '75.2.60.5'
 export function netlifyHost(request: Request, token: string, wait: Sleep): LiveHost {
   const id = encodeURIComponent
   const call = <T = any>(path: string, o: Parameters<Request>[1] = {}) => request<T>(`${API}${path}`, { token, ...o })
-  const challenge = (siteId: string) => `relaunch-${createHash('sha256').update(siteId).digest('hex').slice(0, 24)}`
+  const challenge = (siteId: string) => `curbpeal-${createHash('sha256').update(siteId).digest('hex').slice(0, 24)}`
 
   return {
     kind: 'netlify',
@@ -91,7 +91,7 @@ export function netlifyHost(request: Request, token: string, wait: Sleep): LiveH
           if (!(e instanceof HttpError && e.status === 422)) throw e
           const parent = primary.split('.').slice(1).join('.')
           records.push({ type: 'TXT', fqdn: `netlify-challenge.${parent}`, value: challenge(site.id), why: 'Proves to Netlify that you control this domain. Add this first.' })
-          warnings.push(`Netlify did not accept ${primary} yet. It usually wants the netlify-challenge record first; Relaunch tries again each time you check. If it still fails, the name may be in use on another Netlify site.`)
+          warnings.push(`Netlify did not accept ${primary} yet. It usually wants the netlify-challenge record first; Curbpeal tries again each time you check. If it still fails, the name may be in use on another Netlify site.`)
         }
         records.push({ type: 'CNAME', fqdn: primary, value: target, why: `Points ${primary} at the new website.` })
       }

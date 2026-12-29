@@ -18,7 +18,7 @@ jobs:
       - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: relaunch-${{ matrix.os }}
+          name: curbpeal-${{ matrix.os }}
           path: |
             dist/*.exe
             dist/*.dmg

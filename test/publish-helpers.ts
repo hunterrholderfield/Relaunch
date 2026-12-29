@@ -54,7 +54,7 @@ export const SITE: Record<string, string> = {
   '_redirects': '/* https://evil.example 301', 'vercel.json': '{"evil":true}',
 }
 export async function projectDir(extra: Record<string, string> = {}): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'relaunch-test-'))
+  const dir = await mkdtemp(join(tmpdir(), 'curbpeal-test-'))
   const all: Record<string, string> = {
     ...Object.fromEntries(Object.entries(SITE).map(([k, v]) => [`site/${k}`, v])),
     'capture.json': JSON.stringify(capture([page('/'), page('/our-services/'), page('/our-services/boilers')])), 'review.json': JSON.stringify(review), 'plan.json': JSON.stringify(plan), ...extra,

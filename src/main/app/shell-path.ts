@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path'
 /** Apps opened from the Dock or a desktop menu get a bare PATH; add the user's own so `claude` and `npx` are found. */
 export async function useShellPath(): Promise<void> {
   if (process.platform === 'win32') return
-  const mark = '__RELAUNCH__'
+  const mark = '__CURBPEAL__'
   const fromShell = await new Promise<string>((resolve) => {
     const child = execFile(process.env.SHELL || '/bin/sh', ['-ilc', `printf '${mark}%s${mark}' "$PATH"`], { timeout: 4000, killSignal: 'SIGKILL' },
       (_err, stdout) => resolve(String(stdout ?? '').split(mark)[1] ?? ''))

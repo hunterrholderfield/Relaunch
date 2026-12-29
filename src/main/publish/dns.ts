@@ -152,7 +152,7 @@ export async function snapshot(dns: DnsLookup, zone: string, names: string[] = [
   const out = (await Promise.all(jobs.map(j => j()))).flat() // any failure here must surface
 
   const soft = <T>(p: Promise<T[]>) => p.catch(() => [] as T[])
-  const wildcard = await soft(host('relaunch-check-7f3a1c'))
+  const wildcard = await soft(host('curbpeal-check-7f3a1c'))
   if (wildcard.length) out.push(...wildcard.map(r => ({ ...r, name: '*' })))
   const isWild = (r: DnsRecord) => wildcard.some(w => w.type === r.type && w.value === r.value)
   const extra: (() => Promise<DnsRecord[]>)[] = [

@@ -8,7 +8,7 @@ import type { NewProjectInput } from '../src/shared/types'
 
 let root: string, store: Store
 const input: NewProjectInput = { sourceUrl: 'www.Joes-Café.com', engine: 'api', model: 'claude-opus-5-6', effort: 'medium', pauseAfterPlan: true }
-beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'relaunch-')); store = new Store(root) })
+beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'curbpeal-')); store = new Store(root) })
 afterEach(() => rm(root, { recursive: true, force: true }))
 
 describe('normaliseUrl', () => {
@@ -30,7 +30,7 @@ describe('Store', () => {
     await mkdir(join(root, 'copied')); await writeFile(join(root, 'copied/project.json'), JSON.stringify(p))
     const list = await store.list()
     expect(list).toHaveLength(1)
-    expect(list[0]).toMatchObject({ stage: 'capture', status: 'idle', thumbnail: `relaunch-media://${p.id}/capture/screens/home%20page.jpg` })
+    expect(list[0]).toMatchObject({ stage: 'capture', status: 'idle', thumbnail: `curbpeal-media://${p.id}/capture/screens/home%20page.jpg` })
     const q = await store.patch(p.id, { name: 'New', effort: 'bogus' as never, sourceUrl: 'x' } as never)
     expect(q).toMatchObject({ name: 'New', effort: 'medium', sourceUrl: p.sourceUrl })
   })

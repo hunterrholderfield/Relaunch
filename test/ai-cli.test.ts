@@ -29,7 +29,7 @@ process.stdin.on('data', d => prompt += d).on('end', () => {
 })
 `
 let job: Awaited<ReturnType<typeof makeJob>>, tools: string
-const keys = ['RELAUNCH_CLAUDE_PATH', 'FAKE_LOG', 'FAKE_MODE', 'FAKE_JSON'] as const
+const keys = ['CURBPEAL_CLAUDE_PATH', 'FAKE_LOG', 'FAKE_MODE', 'FAKE_JSON'] as const
 const fake = fakeBrowser()
 const ai = createAi({ getApiKey: async () => undefined, browser: fake.browser, previewUrl: async () => 'http://127.0.0.1:1/' })
 const calls = async () => (await fs.readFile(process.env.FAKE_LOG!, 'utf8')).trim().split('\n').map(l => JSON.parse(l))
@@ -41,7 +41,7 @@ beforeEach(async () => {
   tools = path.join(job.dir, '..', `${path.basename(job.dir)}-bin`)
   await fs.mkdir(tools)
   await fs.writeFile(path.join(tools, 'claude'), FAKE, { mode: 0o755 })
-  Object.assign(process.env, { RELAUNCH_CLAUDE_PATH: path.join(tools, 'claude'), FAKE_LOG: path.join(tools, 'log'), FAKE_JSON: JSON.stringify(review) })
+  Object.assign(process.env, { CURBPEAL_CLAUDE_PATH: path.join(tools, 'claude'), FAKE_LOG: path.join(tools, 'log'), FAKE_JSON: JSON.stringify(review) })
 })
 afterEach(async () => { for (const k of keys) delete process.env[k]; await fs.rm(tools, { recursive: true, force: true }); await job.clean() })
 
@@ -51,7 +51,7 @@ const unix = test.skipIf(process.platform === 'win32')
 unix('finds the version and lists models without a key', async () => {
   expect(await ai.detectClaudeCode()).toEqual({ found: true, version: '2.1.300' })
   expect((await ai.listModels('claude-code')).find(m => m.recommended)?.id).toBe('claude-opus-5-6')
-  process.env.RELAUNCH_CLAUDE_PATH = path.join(tools, 'missing')
+  process.env.CURBPEAL_CLAUDE_PATH = path.join(tools, 'missing')
   expect(await ai.detectClaudeCode()).toEqual({ found: false })
 })
 

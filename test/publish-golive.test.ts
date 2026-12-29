@@ -133,7 +133,7 @@ describe('going live, start to finish', () => {
     let serving = new Set<string>()
     const net = (async (u: string, init: RequestInit) => {
       const h = new URL(String(u)).host
-      if (h.endsWith(Z)) { if (serving.has(h)) return new Response('relaunch:proj-1a2b3c4d5e6f\n'); throw new Error('cert') }
+      if (h.endsWith(Z)) { if (serving.has(h)) return new Response('curbpeal:proj-1a2b3c4d5e6f\n'); throw new Error('cert') }
       return http.impl(u, init)
     }) as unknown as typeof fetch
     const pub = makePublisher(deps(net), { ...quiet, dns: fakeDns(records) })
@@ -147,7 +147,7 @@ describe('going live, start to finish', () => {
     const adds = http.calls.filter(c => c.path === '/v10/projects/prj_1/domains').map(c => c.body)
     expect(adds).toEqual([{ name: `www.${Z}` }, { name: Z, redirect: `www.${Z}`, redirectStatusCode: 308 }])
     const files = http.calls.find(c => c.path === '/v13/deployments')!.body.files.map((f: any) => f.file)
-    expect(files).toContain('.well-known/relaunch.txt')
+    expect(files).toContain('.well-known/curbpeal.txt')
     expect(files.some((f: string) => f.startsWith('proposal') || f.startsWith('_proposal'))).toBe(false)
 
     const live = { ...p, golive, deployment }
@@ -176,7 +176,7 @@ describe('going live, start to finish', () => {
     http.calls.length = 0
     const re = await pub.deploy(context(await projectDir(), live), { host: 'vercel', includeProposal: true, ribbon: true })
     expect(re.preview).toBe(false)
-    expect(http.calls.find(c => c.path === '/v13/deployments')!.body.files.map((f: any) => f.file)).toContain('.well-known/relaunch.txt')
+    expect(http.calls.find(c => c.path === '/v13/deployments')!.body.files.map((f: any) => f.file)).toContain('.well-known/curbpeal.txt')
     await expect(pub.deploy(context(await projectDir(), live), { host: 'netlify', includeProposal: true, ribbon: true })).rejects.toThrow('Publish there')
 
     const text = pub.instructions(live)
@@ -195,7 +195,7 @@ describe('going live, start to finish', () => {
     expect(r.golive.host).toBe('netlify')
     expect(calls.find(c => c.method === 'PATCH')!.body).toEqual({ custom_domain: `www.${Z}` })
     expect(r.golive.changes.filter(c => c.action === 'replace').map(c => c.record.value)).toEqual(['75.2.60.5', 'acme-plumbing-concept-4d5e6f.netlify.app'])
-    expect(Object.keys(calls.find(c => c.path.endsWith('/deploys'))!.body.files)).toEqual(expect.arrayContaining(['/_redirects', '/.well-known/relaunch.txt']))
+    expect(Object.keys(calls.find(c => c.path.endsWith('/deploys'))!.body.files)).toEqual(expect.arrayContaining(['/_redirects', '/.well-known/curbpeal.txt']))
   })
 
   it('asks for a permanent host when none is connected, before touching anything', async () => {
@@ -206,7 +206,7 @@ describe('going live, start to finish', () => {
   it('accepts a Cloudflare-proxied domain that serves our site', async () => {
     const golive = { domain: Z, host: 'vercel' as const, dnsProvider: { name: 'Cloudflare', nameservers: [] }, current: [], warnings: [], status: 'waiting-dns' as const,
       changes: [{ action: 'replace' as const, record: { type: 'A' as const, name: '@', value: '216.198.79.1' }, why: '' }, { action: 'remove' as const, record: { type: 'AAAA' as const, name: '@', value: '2606:4700::1' }, why: '' }] }
-    const pub = makePublisher(deps(async () => new Response('relaunch:proj-1a2b3c4d5e6f')), { ...quiet, dns: fakeDns([{ type: 'A', name: '@', value: '104.21.1.1' }, { type: 'AAAA', name: '@', value: '2606:4700::1' }]) })
+    const pub = makePublisher(deps(async () => new Response('curbpeal:proj-1a2b3c4d5e6f')), { ...quiet, dns: fakeDns([{ type: 'A', name: '@', value: '104.21.1.1' }, { type: 'AAAA', name: '@', value: '2606:4700::1' }]) })
     expect((await pub.checkGoLive(project({ golive }))).status).toBe('live')
   })
 })

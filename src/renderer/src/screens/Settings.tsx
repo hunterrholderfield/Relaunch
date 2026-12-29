@@ -36,7 +36,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
   return <div className="settings">
     <nav aria-label="Settings sections">{JUMPS.map(([id, label]) => <button key={id} type="button" onClick={() => { const h = document.getElementById(id); h?.scrollIntoView({ block: 'start' }); h?.focus({ preventScroll: true }) }}>{label}</button>)}</nav>
     <main><div className="settings-in">
-      {!s.secureStorage && <Note kind="warn" title="Keys are kept for this session only">This computer has no keychain that Relaunch can use, so you will need to enter keys again next time. On Linux, installing GNOME Keyring or KWallet fixes this.</Note>}
+      {!s.secureStorage && <Note kind="warn" title="Keys are kept for this session only">This computer has no keychain that Curbpeal can use, so you will need to enter keys again next time. On Linux, installing GNOME Keyring or KWallet fixes this.</Note>}
       <section><h2 id="s-claude" tabIndex={-1}>Claude</h2>
         <Secret kind="anthropic" nav={nav} />
         <div className="secret"><div className="secret-head"><span className="label">Claude Code on this computer</span><span className={s.claudeCode.found ? 'chip chip-ok' : 'chip'}>{s.claudeCode.found ? `Found${s.claudeCode.version ? ` ${s.claudeCode.version}` : ''}` : 'Not found'}</span>
@@ -57,7 +57,7 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
       </section>
       <section><h2 id="s-folder" tabIndex={-1}>Projects folder</h2><p className="path">{s.projectsDir}</p>
         <div className="row"><Button icon={FolderOpen} busy={folder.busy} onClick={() => folder.run(async () => setSettings(await api.settings.chooseProjectsDir()))}>Choose another folder</Button></div>
-        <p className="hint">Relaunch shows the projects it finds in this folder. Changing it does not move existing projects.</p>{folder.error && <Note kind="error">{folder.error}</Note>}
+        <p className="hint">Curbpeal shows the projects it finds in this folder. Changing it does not move existing projects.</p>{folder.error && <Note kind="error">{folder.error}</Note>}
       </section>
     </div></main>
   </div>

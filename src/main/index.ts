@@ -25,7 +25,7 @@ let shutdown: (() => Promise<void>) | undefined
 let busy = () => false
 let quitting = false
 
-if (process.env.RELAUNCH_USER_DATA) app.setPath('userData', process.env.RELAUNCH_USER_DATA)
+if (process.env.CURBPEAL_USER_DATA) app.setPath('userData', process.env.CURBPEAL_USER_DATA)
 registerMediaScheme()
 
 if (!app.requestSingleInstanceLock()) app.quit()
@@ -33,7 +33,7 @@ else {
   app.on('second-instance', showWindow)
   app.whenReady().then(start).catch((e) => {
     console.error(e)
-    dialog.showErrorBox("Relaunch couldn't start", String((e as Error)?.message ?? e))
+    dialog.showErrorBox("Curbpeal couldn't start", String((e as Error)?.message ?? e))
     quitting = true
     app.quit()
   })
@@ -62,8 +62,8 @@ async function start() {
   const settings = new SettingsStore({
     file: join(app.getPath('userData'), 'settings.json'),
     secretsFile: join(app.getPath('userData'), 'secrets.json'),
-    defaultProjectsDir: join(app.getPath('documents'), 'Relaunch Projects'),
-    projectsDirOverride: process.env.RELAUNCH_PROJECTS_DIR,
+    defaultProjectsDir: join(app.getPath('documents'), 'Curbpeal Projects'),
+    projectsDirOverride: process.env.CURBPEAL_PROJECTS_DIR,
     box,
     verify: async (key, value) => {
       if (key === 'anthropic') await ai.listModels('api', value)
@@ -121,7 +121,7 @@ function showWindow() {
 
 function createWindow() {
   const w = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 1100, minHeight: 720, show: false, title: 'Relaunch',
+    width: 1360, height: 860, minWidth: 1100, minHeight: 720, show: false, title: 'Curbpeal',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c262c' : '#fbfcfc',
     autoHideMenuBar: true, ...(isMac ? { titleBarStyle: 'hiddenInset' as const } : {}),
     webPreferences: { preload: join(outDir, 'preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false }
@@ -168,7 +168,7 @@ async function askToQuit() {
   try {
     const options = {
       type: 'warning' as const, buttons: ['Keep working', 'Stop and quit'], defaultId: 0, cancelId: 0,
-      message: 'Relaunch is still working on a project.', detail: 'If you quit now, the current step stops. Finished steps are saved.'
+      message: 'Curbpeal is still working on a project.', detail: 'If you quit now, the current step stops. Finished steps are saved.'
     }
     const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
     if (response === 1) await finish()

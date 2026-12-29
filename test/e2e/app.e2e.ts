@@ -13,10 +13,10 @@ const shot = async (name: string) => { if (shots) await page.screenshot({ path: 
 const problems: string[] = []
 
 beforeAll(async () => {
-  home = await mkdtemp(join(tmpdir(), 'relaunch-e2e-'))
+  home = await mkdtemp(join(tmpdir(), 'curbpeal-e2e-'))
   mock = await startMockAnthropic()
   old = await serve(OLD_SITE)
-  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, RELAUNCH_USER_DATA: join(home, 'data'), RELAUNCH_PROJECTS_DIR: join(home, 'projects'), RELAUNCH_CLAUDE_PATH: join(home, 'none') }
+  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'none') }
   delete env.ANTHROPIC_API_KEY
   app = await _electron.launch({ args: ['--no-sandbox', process.cwd()], env })
   page = await app.firstWindow()

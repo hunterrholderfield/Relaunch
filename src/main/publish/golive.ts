@@ -180,7 +180,7 @@ export async function probe(fetchImpl: typeof fetch, name: string, projectId: st
   try {
     const res = await fetchImpl(`https://${name}/${markerPath}?t=${Date.now()}`, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(12_000) })
     const text = (await res.text()).slice(0, 200)
-    return { name, tls: true, ours: res.ok && text.trim() === `relaunch:${projectId}` }
+    return { name, tls: true, ours: res.ok && text.trim() === `curbpeal:${projectId}` }
   } catch { return { name, tls: false, ours: false } }
 }
 

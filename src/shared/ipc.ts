@@ -3,7 +3,7 @@ import type {
   Plan, Project, ProjectSummary, PublishOptions, Review, SecretKey, Settings, SettingsView, Stage
 } from './types'
 
-/** Exposed as window.relaunch. Every method rejects with an Error whose message is fit to show the user. */
+/** Exposed as window.curbpeal. Every method rejects with an Error whose message is fit to show the user. */
 export interface Api {
   settings: {
     get(): Promise<SettingsView>
@@ -71,4 +71,4 @@ export const CHANNELS = {
 
 /** Project files (screenshots, assets) are readable in the renderer through a custom protocol. */
 export const mediaUrl = (projectId: string, relPath: string) =>
-  `relaunch-media://${projectId}/${relPath.split('/').map(encodeURIComponent).join('/')}`
+  `curbpeal-media://${projectId}/${relPath.split('/').map(encodeURIComponent).join('/')}`

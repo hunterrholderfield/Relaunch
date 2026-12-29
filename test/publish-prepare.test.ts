@@ -19,7 +19,7 @@ describe('preview output', () => {
     expect(text(out, 'robots.txt')).toMatch(/User-agent: \*\nDisallow: \/\n$/)
     expect(JSON.parse(text(out, 'vercel.json')).headers[0].headers).toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
     expect(text(out, 'index.html')).not.toContain('canonical')
-    expect(out.has('.well-known/relaunch.txt')).toBe(false)
+    expect(out.has('.well-known/curbpeal.txt')).toBe(false)
   })
   it('does not change its input', () => { expect(text(input, 'index.html')).toBe(SITE['index.html']); expect(text(input, 'robots.txt')).toBe(SITE['robots.txt']) })
   it('leaves the ribbon out when asked', () => {
@@ -55,7 +55,7 @@ describe('live output', () => {
     expect(text(out, 'robots.txt')).toContain('Sitemap: https://www.new-acme.com/sitemap.xml')
     expect(text(out, 'sitemap.xml')).toContain('<loc>https://www.new-acme.com/blog/post</loc>')
     expect(text(out, 'sitemap.xml')).not.toContain('404')
-    expect(text(out, '.well-known/relaunch.txt')).toBe('relaunch:p1\n')
+    expect(text(out, '.well-known/curbpeal.txt')).toBe('curbpeal:p1\n')
   })
   it('writes redirects in each host\'s format', () => {
     expect(JSON.parse(text(live('vercel'), 'vercel.json'))).toMatchObject({

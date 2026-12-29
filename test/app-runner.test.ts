@@ -19,7 +19,7 @@ const hang = (ctx: JobContext) => new Promise<never>((_, reject) => ctx.signal.a
 const until = async (test: () => boolean) => { while (!test()) await new Promise((r) => setTimeout(r, 5)) }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), 'relaunch-'))
+  root = await mkdtemp(join(tmpdir(), 'curbpeal-'))
   events = []; calls = []
   build = (ctx) => put(ctx, 'v1')
   publish = async () => {}

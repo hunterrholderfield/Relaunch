@@ -39,7 +39,7 @@ export async function resolveShim(cmd: string): Promise<{ file: string; args: st
 
 let cached: Cli | undefined
 export async function findClaude(): Promise<Cli | undefined> {
-  const override = process.env.RELAUNCH_CLAUDE_PATH
+  const override = process.env.CURBPEAL_CLAUDE_PATH
   if (override) return await isFile(override) ? { file: override, args: [], path: process.env.PATH ?? '' } : undefined
   if (cached && await isFile(cached.file)) return cached
   const dirs = await searchDirs()
@@ -113,7 +113,7 @@ export async function runClaude(ctx: JobContext, o: RunOptions): Promise<RunResu
   const cli = await findClaude()
   if (!cli) throw new UserError('Claude Code was not found on this computer. Install it from claude.com/claude-code and sign in, or switch this project to an API key.')
   // Instructions go in a file and the prompt over stdin: no length limits, nothing for a shell to interpret.
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'relaunch-'))
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'curbpeal-'))
   const systemFile = path.join(tmp, 'instructions.md')
   await fs.writeFile(systemFile, o.system)
   const args = [

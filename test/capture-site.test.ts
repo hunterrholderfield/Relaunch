@@ -13,7 +13,7 @@ const hasChrome = existsSync(process.env.CHROME_PATH ?? '/usr/bin/google-chrome'
 describe.skipIf(!hasChrome)('captureSite in a real browser', () => {
   let browser: PageBrowser, dir: string
   const cleanup: (() => Promise<unknown>)[] = []
-  beforeAll(async () => { browser = await chromeBrowser(); dir = await mkdtemp(join(tmpdir(), 'relaunch-capture-')) }, 60_000)
+  beforeAll(async () => { browser = await chromeBrowser(); dir = await mkdtemp(join(tmpdir(), 'curbpeal-capture-')) }, 60_000)
   afterAll(async () => { await browser?.dispose(); await Promise.all(cleanup.map((f) => f())); await rm(dir, { recursive: true, force: true }) })
   const context = (url: string, signal = new AbortController().signal) => {
     const log: string[] = []

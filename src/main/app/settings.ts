@@ -8,7 +8,7 @@ export interface SettingsDeps {
   file: string
   secretsFile: string
   defaultProjectsDir: string
-  /** RELAUNCH_PROJECTS_DIR: wins over the saved folder. */
+  /** CURBPEAL_PROJECTS_DIR: wins over the saved folder. */
   projectsDirOverride?: string
   box: SecretBox
   env?: Record<string, string | undefined>

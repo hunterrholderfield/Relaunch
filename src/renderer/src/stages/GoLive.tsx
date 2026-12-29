@@ -25,7 +25,7 @@ function Prepare({ ws, onDone, cancel }: { ws: StageProps['ws']; onDone: () => v
     {error && <Note kind="error" title="Could not prepare the domain">{error}</Note>}
     <Field label="Domain" error={parsed.error} hint="The address visitors type, without www.">{f => <input {...f} type="text" className="domain-input" spellCheck={false} value={domain} disabled={busy} onChange={e => setDomain(e.target.value)} />}</Field>
     <label className="agree"><input type="checkbox" checked={agreed} disabled={busy} onChange={e => setAgreed(e.target.checked)} /><span><b>The business has agreed to replace their website</b><small>Only the owner of the domain can approve this.</small></span></label>
-    <div className="what-next"><h2>What happens next</h2><ol><li>{host ?? 'Your host'} is told to expect {clean ?? 'the domain'}.</li><li>The new website is published again without the concept ribbon, and search engines are allowed to list it.</li><li>Relaunch reads the current DNS records, saves a copy, and shows exactly what to change.</li></ol></div>
+    <div className="what-next"><h2>What happens next</h2><ol><li>{host ?? 'Your host'} is told to expect {clean ?? 'the domain'}.</li><li>The new website is published again without the concept ribbon, and search engines are allowed to list it.</li><li>Curbpeal reads the current DNS records, saves a copy, and shows exactly what to change.</li></ol></div>
     <div className="row"><Button type="submit" kind="primary" big busy={busy} disabled={!agreed || !clean || otherWork}>{busy ? 'Preparing' : 'Prepare the domain'}</Button>{cancel && <Button onClick={cancel} disabled={busy}>Cancel</Button>}{otherWork && <p className="hint">Available when Claude has finished working.</p>}</div>
   </form>
 }

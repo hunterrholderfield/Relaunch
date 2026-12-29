@@ -5,11 +5,11 @@ export function friendlyError(e: unknown): string {
     switch (err.code) {
       case 'ENOSPC': return 'Your disk is full. Free some space and try again.'
       case 'EACCES': case 'EPERM': case 'EROFS':
-        return `Relaunch isn't allowed to use this file or folder${err.path ? `: ${err.path}` : ''}. Check its permissions, or close any program using it, and try again.`
+        return `Curbpeal isn't allowed to use this file or folder${err.path ? `: ${err.path}` : ''}. Check its permissions, or close any program using it, and try again.`
       case 'ENOENT': return `A file or folder is missing${err.path ? `: ${err.path}` : ''}.`
       case 'EBUSY': return `A file is in use by another program${err.path ? `: ${err.path}` : ''}. Close it and try again.`
       case 'ENOTFOUND': case 'EAI_AGAIN': case 'ECONNREFUSED': case 'ECONNRESET': case 'ETIMEDOUT':
-        return "Relaunch couldn't connect. Check your internet connection and try again."
+        return "Curbpeal couldn't connect. Check your internet connection and try again."
     }
   }
   const msg = (err?.message ?? String(e ?? '')).trim()
