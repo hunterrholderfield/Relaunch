@@ -1,48 +1,132 @@
+<div align="center">
+
+<img src="build/icon.png" width="96" alt="Relaunch icon">
+
 # Relaunch
 
-A desktop app for Windows, macOS and Linux. Give it a business's website and pick a Claude or ChatGPT model. It captures the site,
-reviews it, writes a mock-up plan, builds a better website, publishes a preview you can pitch, and then works out the DNS
-changes to put it on the real domain.
+**Give it a business's old website. Get back a better one, online and ready to pitch.**
 
-## Run it from source
-Node.js 22 or newer.
+[![Installers](https://img.shields.io/github/actions/workflow/status/hunterrholderfield/Relaunch/build.yml?branch=main&label=installers&color=00607f)](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/github/license/hunterrholderfield/Relaunch?color=00607f)](LICENSE)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-00607f)
+![Built with Electron](https://img.shields.io/badge/built%20with-Electron-00607f)
 
-    npm install
-    npm run dev
+`website-redesign` &nbsp; `claude` &nbsp; `chatgpt` &nbsp; `static-sites` &nbsp; `dns` &nbsp; `electron` &nbsp; `keys-stay-local`
+
+[See it work](#see-it-work) · [Get the app](#get-the-app) · [Connect Claude or ChatGPT](#connect-claude-or-chatgpt) · [Publishing](#publishing) · [Privacy](#privacy) · [Run from source](#run-from-source)
+
+<img src="docs/demo.gif" width="800" alt="Relaunch taking a veterinary clinic's dated website through capture, review, plan, build, publish and go live">
+
+</div>
+
+Relaunch is a desktop app. You type in a website address and pick a Claude or ChatGPT model. The app captures the site, reviews it, writes a full mock-up plan, builds the replacement, publishes a preview link you can send to the owner, and then works out the DNS changes that put it on the real domain. Each business is its own project, so you can stop and come back.
+
+| Step | What you get |
+| --- | --- |
+| Capture | Screenshots, words, pictures and contact details from the current site, with how fast and how heavy it is |
+| Review | Scores for design, content, phones, speed, search and more, and a list of what to fix |
+| Plan | Colors, type, pages and sections, all editable before anything is built |
+| Build | A complete static website, checked on desktop and phone. Ask for changes in plain words |
+| Publish | A private preview link and a before-and-after proposal page for the owner |
+| Go live | The exact DNS records to change, which ones to leave alone, and a check that they worked |
+
+## See it work
+
+The pictures show the real app with an invented business.
+
+### Review: what is holding the current site back
+
+<img src="docs/review.png" width="800" alt="The review of a veterinary clinic's website, with scores out of 100 for design, content, phones, speed, search, accessibility, enquiries and trust">
+
+### Plan: agree on the direction first
+
+<img src="docs/plan.png" width="800" alt="The plan, with a headline, a strategy, a color palette and the chosen typefaces">
+
+### Build: the new site, next to the old one
+
+Switch between before and after, check it at phone size, and ask for changes in the chat. Every change is kept as a version you can go back to.
+
+<img src="docs/build.png" width="800" alt="The new website in the preview, with a chat beside it where the phone number was made bigger">
+
+### Go live: the DNS records, spelled out
+
+<img src="docs/go-live.png" width="800" alt="A table of DNS records to change, delete and add, with a warning not to touch the email record">
+
+<details>
+<summary>More pictures: capture and publish</summary>
+
+<img src="docs/capture.png" width="800" alt="The captured website, with its pages, load time and desktop and phone screenshots">
+
+<img src="docs/publish.png" width="800" alt="The published preview, with links to the preview and the proposal page">
+
+</details>
+
+## Get the app
+
+Installers for each version are attached to the [latest successful build](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml?query=is%3Asuccess): open the newest run and scroll to **Artifacts**. GitHub asks you to sign in to download them, and removes them after a while. You can always [run the app from source](#run-from-source) instead.
+
+| System | Download | Inside |
+| --- | --- | --- |
+| Windows, 64-bit | `relaunch-windows-latest` | `.exe` installer |
+| Mac, Apple silicon or Intel | `relaunch-macos-latest` | `.dmg` and `.zip` |
+| Linux, 64-bit | `relaunch-ubuntu-latest` | `.AppImage` |
+
+The apps are not signed with a paid developer certificate, so Windows and macOS warn you the first time.
+
+- **Windows:** if "Windows protected your PC" appears, choose **More info**, then **Run anyway**.
+- **macOS:** after the first warning, open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- **Linux:** make the file executable with `chmod +x`, then run it.
+
+Until version 0.3.0 the app was called Curbpeal. If you used it under that name, your settings and projects carry over.
 
 ## Connect Claude or ChatGPT
-Pick any of these in the app, for all projects or one at a time:
-- **ChatGPT plan**: choose Continue with ChatGPT and sign in on OpenAI's page. No API key and nothing to install. It uses
-  [OpenAI's sign-in for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), and work counts toward your plan.
-- **Claude API** or **ChatGPT API**: a key from Anthropic or OpenAI, billed per use. The app shows each project's running cost.
 
-Relaunch never sees your ChatGPT password. The sign-in is stored only on your computer, encrypted like the keys.
+Pick any of these, for all projects or one at a time:
 
-Relaunch does not offer a Claude login, because Anthropic does not allow other apps to
-([its rules](https://code.claude.com/docs/en/legal-and-compliance)). To use Claude, add an API key. If Claude Code is already
-installed and signed in on your computer, Relaunch can run it for your own projects; check Anthropic's rules for whether that
-suits your use.
+| Way | What you need | What it costs |
+| --- | --- | --- |
+| **ChatGPT plan** | Choose **Continue with ChatGPT** and sign in on OpenAI's page. No API key | Counts toward your plan's usage |
+| **Claude API** | A key from [Anthropic](https://platform.claude.com/settings/keys) | Billed per use |
+| **ChatGPT API** | A key from [OpenAI](https://platform.openai.com/api-keys) | Billed per use |
 
-## Publish
-- **Vercel** or **Netlify**: paste an access token. The preview stays online and can later move to the real domain.
-  Vercel's free Hobby plan is for non-commercial use only, so client work needs Pro.
-- **Temporary link**: no account, but needs Node.js. Lasts about an hour.
+With a key, the app shows each project's running cost. The ChatGPT plan option uses [OpenAI's sign-in for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source).
 
-Previews are hidden from search engines and carry a "concept" ribbon until you go live.
+Relaunch does not offer a Claude login, because Anthropic [does not allow other apps to](https://code.claude.com/docs/en/legal-and-compliance). If Claude Code is already installed and signed in on your computer, Relaunch can run it for your own projects; check Anthropic's rules for whether that suits your use.
 
-## Where things are kept
-Projects are plain folders in `Documents/Relaunch Projects` (or `Documents/Curbpeal Projects` if you used
-the app under its earlier name, Curbpeal). Keys are stored only on your computer, encrypted with the
-operating system's keychain.
+## Publishing
 
-## Develop
-    npm run typecheck
-    npm test              # unit and module tests
-    npm run test:e2e      # the real app, start to finish, with pretend outside services
-    npm run dist          # installers for the current system, in dist/
+| Where | What you need | How long it stays |
+| --- | --- | --- |
+| **Vercel** | An access token. The free Hobby plan is for non-commercial use only, so client work needs Pro | Until you remove it. Can move to the real domain |
+| **Netlify** | An access token | Until you remove it. Can move to the real domain |
+| **Temporary link** | [Node.js](https://nodejs.org). No account | About an hour |
 
-`.github/workflows/build.yml` builds installers for all three systems. They are not signed with a paid certificate, so
-Windows and macOS warn the first time the app is opened.
+Previews are hidden from search engines and carry a "concept" ribbon until you go live. You can also save the website as a zip file and host it anywhere.
 
-## Licence
+## Privacy
+
+- API keys, access tokens and the ChatGPT sign-in stay on your computer, encrypted with the operating system's keychain. Without a keychain they are kept only until you close the app.
+- Relaunch never sees your ChatGPT password.
+- Projects are plain folders in `Documents/Relaunch Projects`.
+- What the app captures from a website is sent to the AI service you chose, so it can do the work. A site is published only when you say so.
+
+## Run from source
+
+You need [Node.js](https://nodejs.org) 22 or later. In a copy of this repository:
+
+```sh
+npm install
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Checks the types |
+| `npm test` | Runs the unit and module tests |
+| `npm run test:e2e` | Runs the real app from start to finish, with pretend outside services |
+| `npm run screenshots` | Takes the pictures on this page again |
+| `npm run dist` | Builds the installers for your system, in `dist/` |
+
+## License
+
 [MIT](LICENSE). Created and maintained by [ANOMALIZING LLC](https://anomaliz.ing).

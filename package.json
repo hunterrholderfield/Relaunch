@@ -13,6 +13,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "screenshots": "node scripts/screenshots.mjs",
     "dist": "npm run build && electron-builder --publish never",
     "postinstall": "node node_modules/electron/install.js",
     "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts"

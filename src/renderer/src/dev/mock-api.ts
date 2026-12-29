@@ -1,6 +1,6 @@
 /**
  * In-memory Api for working on the interface in an ordinary browser. Not part of the packaged app.
- * Address options: ?scene=first-run | empty | fail | slow   and   ?mac
+ * Address options: ?scene=first-run | empty | fail | slow | showcase (for the README pictures)   and   ?mac
  */
 import type { Api } from '../../../shared/ipc'
 import type { AppEvent, Capture, ChatMessage, Deployment, LogEntry, Plan, Project, ProjectSummary, Review, SettingsView, Stage, StageState } from '../../../shared/types'
@@ -29,14 +29,15 @@ function seed(id: string, name: string, sourceUrl: string, through: Stage | unde
   if (state) stages[state.stage] = state.value
   const built = done >= 3, versions = built ? [{ id: 'v1', createdAt: at(ago + 40), label: 'First build', pages: ['index.html', 'services.html', 'team.html', 'contact.html'] }, { id: 'v2', createdAt: at(ago + 8), label: 'Bigger phone number at the top', pages: ['index.html', 'services.html', 'team.html', 'contact.html'] }] : []
   const project: Project = { id, name, sourceUrl, brief: 'Family-run. Keep it warm. They dislike stock photos.', engine: 'api', model: 'claude-opus-5-6', effort: 'high', pauseAfterPlan: true, createdAt: at(ago + 300), updatedAt: at(ago), stages,
-    usage: done >= 1 ? { inputTokens: 84_200, outputTokens: 61_900, cacheReadTokens: 412_000, cacheWriteTokens: 58_000, costUsd: 2.54 } : { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }, versions, ...(built ? { currentVersion: 'v2' } : {}), ...extra }
+    usage: done >= 1 ? { inputTokens: 84_200, outputTokens: 61_900, cacheReadTokens: 412_000, cacheWriteTokens: 58_000, costUsd: 1.95 } : { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }, versions, ...(built ? { currentVersion: 'v2' } : {}), ...extra }
   const lines: [Stage, LogEntry['level'], string][] = [['capture', 'info', 'Opening the home page'], ['capture', 'info', 'Found 7 pages'], ['capture', 'warn', 'The news page returned an error'], ['capture', 'success', 'Captured 7 pages and 31 pictures'], ['review', 'info', 'Reading the pages and screenshots'], ['review', 'success', 'Review ready with 5 findings'], ['plan', 'success', 'Plan ready with 4 pages'], ['build', 'info', 'Writing index.html'], ['build', 'info', 'Writing services.html'], ['build', 'success', 'Built 4 pages'], ['publish', 'success', 'Preview is online']]
   boxes.set(id, { project, capture: done >= 0 ? sample.capture : null, review: done >= 1 ? sample.review : null, plan: done >= 2 ? sample.plan : null,
     log: lines.filter(([s]) => STAGES.indexOf(s) <= done).map(([stage, level, message], i) => ({ at: at(ago + 20 - i), stage, level, message })),
     chat: built ? [{ id: 'c1', at: at(ago + 12), role: 'user', text: 'The phone number should be much bigger, most people call.' }, { id: 'c2', at: at(ago + 8), role: 'assistant', text: 'Done. The number now sits in a bar at the top of every page and starts a call when tapped. I also moved the opening hours next to it.', versionId: 'v2' }] : [] })
 }
 const deployment = (over: Partial<Deployment> = {}): Deployment => ({ host: 'vercel', url: 'https://tidewell-vets-preview.vercel.app', proposalUrl: 'https://tidewell-vets-preview.vercel.app/proposal', siteId: 'prj_1', versionId: 'v2', publishedAt: at(26), preview: true, ...over })
-if (scene !== 'first-run' && scene !== 'empty') {
+if (scene === 'showcase') seed('tidewell', 'Tidewell Vets', 'https://www.tidewellvets.example/', 'golive', 3, { deployment: deployment(), golive: sample.golive })
+else if (scene !== 'first-run' && scene !== 'empty') {
   seed('tidewell', 'Tidewell Vets', 'https://www.tidewellvets.example/', 'build', 4)
   seed('orrin', 'Orrin and Sons Roofing', 'http://orrinroofing.example/', 'plan', 55)
   seed('casa', 'Casa Lunara', 'https://casalunara.example/', 'review', 90, {}, { stage: 'plan', value: { status: 'error', startedAt: at(92), finishedAt: at(90), error: 'The Anthropic account is out of credit. Add credit in the Anthropic console, then try again.' } })
