@@ -6,6 +6,8 @@
 
 **Give it a business's old website. Get back a better one, online and ready to pitch.**
 
+[![Latest release](https://img.shields.io/github/v/release/hunterrholderfield/Relaunch?label=release&color=00607f)](https://github.com/hunterrholderfield/Relaunch/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/hunterrholderfield/Relaunch/total?color=00607f)](https://github.com/hunterrholderfield/Relaunch/releases)
 [![Installers](https://img.shields.io/github/actions/workflow/status/hunterrholderfield/Relaunch/build.yml?branch=main&label=installers)](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/github/license/hunterrholderfield/Relaunch?color=00607f)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-00607f)
@@ -63,15 +65,16 @@ Switch between before and after, check it at phone size, and ask for changes in 
 
 ## Get the app
 
-Installers for each version are attached to the [latest successful build](https://github.com/hunterrholderfield/Relaunch/actions/workflows/build.yml?query=is%3Asuccess): open the newest run and scroll to **Artifacts**. GitHub asks you to sign in to download them, and removes them after a while. You can always [run the app from source](#run-from-source) instead.
+Get the file for your computer from the [Releases page](https://github.com/hunterrholderfield/Relaunch/releases/latest).
 
-| System | Download | Inside |
-| --- | --- | --- |
-| Windows, 64-bit | `relaunch-windows-latest` | `.exe` installer |
-| Mac, Apple silicon or Intel | `relaunch-macos-latest` | `.dmg` and `.zip` |
-| Linux, 64-bit | `relaunch-ubuntu-latest` | `.AppImage` |
+| System | File |
+| --- | --- |
+| Windows, 64-bit | `…-win-x64.exe` |
+| Mac with Apple silicon (M1 or later) | `…-mac-arm64.dmg` or `.zip` |
+| Mac with an Intel processor | `…-mac-x64.dmg` or `.zip` |
+| Linux, 64-bit | `…-linux-x86_64.AppImage` |
 
-The apps are not signed with a paid developer certificate, so Windows and macOS warn you the first time.
+The apps are not signed with a paid developer certificate, so Windows and macOS warn you the first time. If you would rather not bypass the warning, [run it from source](#run-from-source). `SHA256SUMS.txt` lists the checksum of each file.
 
 - **Windows:** if "Windows protected your PC" appears, choose **More info**, then **Run anyway**.
 - **macOS:** after the first warning, open **System Settings > Privacy & Security** and choose **Open Anyway**.
