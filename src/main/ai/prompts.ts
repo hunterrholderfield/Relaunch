@@ -20,7 +20,7 @@ export function reviewTask(project: Project): string {
 
 ${brief(project)}
 
-- Judge what you can see in the screenshots and what the crawler measured. Quote the evidence: the load time, the number of images without alt text, the headline as written, the button that is hard to find on mobile. If something was not measured, do not guess a figure.
+- Judge what you can see in the screenshots and what the crawler measured. Quote the evidence: the load time, the number of images without alt text, the headline as written, the button that is hard to find on mobile. If something was not measured, do not guess a figure. Never say a contact form is broken or loses messages: hosts such as Netlify process plain forms without any sign of it in the page.
 - scores: 0 to 100 for each area. 50 is an average small-business site; use the full range and let the note justify the number.
 - findings: the 6 to 12 problems that cost this business the most customers, most serious first. Say what is wrong, why it matters to them, and the fix. Skip nitpicks and anything that is really a crawler limit.
 - keep: what already works or carries the brand and must survive (logo, a colour, a phrase, a photo, a booking link).
