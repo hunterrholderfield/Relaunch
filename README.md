@@ -45,4 +45,4 @@ operating system's keychain.
 Windows and macOS warn the first time the app is opened.
 
 ## Licence
-[MIT](LICENSE).
+[MIT](LICENSE). Created and maintained by [ANOMALIZING LLC](https://anomaliz.ing).

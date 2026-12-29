@@ -4,7 +4,7 @@
   "version": "0.4.0",
   "license": "MIT",
   "description": "Turn an existing website into a much better one, preview it online, and take it live.",
-  "author": "Hunter",
+  "author": "ANOMALIZING LLC (https://anomaliz.ing)",
   "private": true,
   "main": "out/main/index.js",
   "scripts": {
