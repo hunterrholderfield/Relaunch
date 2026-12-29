@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, Menu, nativeTheme, safeStorage, session, type MenuItemConstructorOptions } from 'electron'
@@ -25,7 +26,10 @@ let shutdown: (() => Promise<void>) | undefined
 let busy = () => false
 let quitting = false
 
-if (process.env.CURBPEAL_USER_DATA) app.setPath('userData', process.env.CURBPEAL_USER_DATA)
+// The app used to be called Curbpeal. Whoever used it then keeps the same folders, so settings, saved keys and projects are still there.
+const OLD_NAME = 'Curbpeal'
+const keepOld = (old: string, now: string) => existsSync(old) ? old : now
+app.setPath('userData', process.env.CURBPEAL_USER_DATA || keepOld(join(app.getPath('appData'), OLD_NAME), app.getPath('userData')))
 registerMediaScheme()
 
 if (!app.requestSingleInstanceLock()) app.quit()
@@ -33,7 +37,7 @@ else {
   app.on('second-instance', showWindow)
   app.whenReady().then(start).catch((e) => {
     console.error(e)
-    dialog.showErrorBox("Curbpeal couldn't start", String((e as Error)?.message ?? e))
+    dialog.showErrorBox("Relaunch couldn't start", String((e as Error)?.message ?? e))
     quitting = true
     app.quit()
   })
@@ -62,7 +66,7 @@ async function start() {
   const settings = new SettingsStore({
     file: join(app.getPath('userData'), 'settings.json'),
     secretsFile: join(app.getPath('userData'), 'secrets.json'),
-    defaultProjectsDir: join(app.getPath('documents'), 'Curbpeal Projects'),
+    defaultProjectsDir: keepOld(join(app.getPath('documents'), `${OLD_NAME} Projects`), join(app.getPath('documents'), 'Relaunch Projects')),
     projectsDirOverride: process.env.CURBPEAL_PROJECTS_DIR,
     box,
     verify: async (key, value) => {
@@ -123,7 +127,7 @@ function showWindow() {
 
 function createWindow() {
   const w = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 1100, minHeight: 720, show: false, title: 'Curbpeal',
+    width: 1360, height: 860, minWidth: 1100, minHeight: 720, show: false, title: 'Relaunch',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c262c' : '#fbfcfc',
     autoHideMenuBar: true, ...(isMac ? { titleBarStyle: 'hiddenInset' as const } : {}),
     webPreferences: { preload: join(outDir, 'preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false }
@@ -170,7 +174,7 @@ async function askToQuit() {
   try {
     const options = {
       type: 'warning' as const, buttons: ['Keep working', 'Stop and quit'], defaultId: 0, cancelId: 0,
-      message: 'Curbpeal is still working on a project.', detail: 'If you quit now, the current step stops. Finished steps are saved.'
+      message: 'Relaunch is still working on a project.', detail: 'If you quit now, the current step stops. Finished steps are saved.'
     }
     const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
     if (response === 1) await finish()

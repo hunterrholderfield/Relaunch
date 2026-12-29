@@ -1,4 +1,4 @@
-# Curbpeal
+# Relaunch
 
 A desktop app for Windows, macOS and Linux. Give it a business's website and pick a Claude or ChatGPT model. It captures the site,
 reviews it, writes a mock-up plan, builds a better website, publishes a preview you can pitch, and then works out the DNS
@@ -15,11 +15,11 @@ Pick any of these in the app, for all projects or one at a time:
 - **ChatGPT sign-in**: uses your ChatGPT plan through [Codex](https://learn.chatgpt.com/docs/codex/cli), OpenAI's own program.
 - **Claude API** or **ChatGPT API**: a key from Anthropic or OpenAI, billed per use. The app shows each project's running cost.
 
-The ChatGPT sign-in belongs to Codex: Curbpeal never sees or stores your password or session.
+The ChatGPT sign-in belongs to Codex: Relaunch never sees or stores your password or session.
 
-Curbpeal does not offer a Claude login, because Anthropic does not allow other apps to
+Relaunch does not offer a Claude login, because Anthropic does not allow other apps to
 ([its rules](https://code.claude.com/docs/en/legal-and-compliance)). To use Claude, add an API key. If Claude Code is already
-installed and signed in on your computer, Curbpeal can run it for your own projects; check Anthropic's rules for whether that
+installed and signed in on your computer, Relaunch can run it for your own projects; check Anthropic's rules for whether that
 suits your use.
 
 ## Publish
@@ -30,7 +30,8 @@ suits your use.
 Previews are hidden from search engines and carry a "concept" ribbon until you go live.
 
 ## Where things are kept
-Projects are plain folders in `Documents/Curbpeal Projects`. Keys are stored only on your computer, encrypted with the
+Projects are plain folders in `Documents/Relaunch Projects` (or `Documents/Curbpeal Projects` if you used
+the app under its earlier name, Curbpeal). Keys are stored only on your computer, encrypted with the
 operating system's keychain.
 
 ## Develop

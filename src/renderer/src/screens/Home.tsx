@@ -27,7 +27,7 @@ export function Home({ nav }: { nav: Nav }) {
           <input id="address" autoFocus type="text" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="example.com" value={address} aria-invalid={!!error} aria-describedby="address-n" onChange={e => { setAddress(e.target.value); setError(undefined) }} />
           <button type="submit" className="btn btn-primary btn-big">Continue<ArrowRight size={18} aria-hidden /></button>
         </div>
-        <p id="address-n" className={error ? 'field-error' : 'ask-note'} role={error ? 'alert' : undefined}>{error ?? 'Curbpeal looks at the site, plans a better one, then builds it for you to share.'}</p>
+        <p id="address-n" className={error ? 'field-error' : 'ask-note'} role={error ? 'alert' : undefined}>{error ?? 'Relaunch looks at the site, plans a better one, then builds it for you to share.'}</p>
       </form>
     </section>
     <div className="home-rest">

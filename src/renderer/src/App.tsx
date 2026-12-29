@@ -17,7 +17,7 @@ export function App() {
   const settings = useLoad(() => api.settings.get(), [])
   const go = useCallback((r: Route) => { setTitle(''); setRoute(r) }, [])
   const openSettings = useCallback(() => setRoute(r => r.at === 'settings' ? r : { at: 'settings', back: r }), [])
-  useEffect(() => { document.title = title ? `${title} - Curbpeal` : 'Curbpeal' }, [title])
+  useEffect(() => { document.title = title ? `${title} - Relaunch` : 'Relaunch' }, [title])
 
   let body
   if (!settings.data) body = settings.error ? <main className="page"><LoadError error={settings.error} retry={settings.reload} /></main> : <main className="page"><Spinner label="Opening" /></main>
@@ -31,7 +31,7 @@ export function App() {
   const back = route.at === 'settings' ? route.back : { at: 'home' } as const
   return <div className="app">
     <header className="topbar">
-      {route.at === 'home' ? <span className="wordmark"><Mark />Curbpeal</span>
+      {route.at === 'home' ? <span className="wordmark"><Mark />Relaunch</span>
         : <Button kind="quiet" icon={ChevronLeft} onClick={() => go(back)}>{back.at === 'home' ? 'Projects' : back.at === 'project' ? 'Back to project' : 'Back'}</Button>}
       <span className="topbar-title">{route.at === 'project' ? title : route.at === 'settings' ? 'Settings' : route.at === 'new' ? 'New project' : ''}</span>
       {route.at !== 'settings' && <Button kind="quiet" icon={Gear} onClick={openSettings}>Settings</Button>}

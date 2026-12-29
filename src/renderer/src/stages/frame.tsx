@@ -11,7 +11,7 @@ import { Button, Note, useAction, useConfirm } from '../ui'
 
 export interface StageProps { ws: Workspace; nav: Nav }
 const EXPECT: Record<Stage, { what: string }> = {
-  capture: { what: 'Curbpeal opens the current website, visits its pages, and saves screenshots, words, pictures and contact details.' },
+  capture: { what: 'Relaunch opens the current website, visits its pages, and saves screenshots, words, pictures and contact details.' },
   review: { what: 'The AI scores the current website and lists what to fix and what to keep.' },
   plan: { what: 'The AI writes a mock-up plan: colours, type, pages, and the words for every section. You can edit all of it.' },
   build: { what: 'The AI builds the new website from the plan. You see it here and can ask for changes.' },

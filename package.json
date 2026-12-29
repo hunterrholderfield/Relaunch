@@ -1,7 +1,7 @@
 {
-  "name": "curbpeal",
-  "productName": "Curbpeal",
-  "version": "0.2.1",
+  "name": "relaunch",
+  "productName": "Relaunch",
+  "version": "0.3.0",
   "description": "Turn an existing website into a much better one, preview it online, and take it live.",
   "author": "Hunter",
   "private": true,

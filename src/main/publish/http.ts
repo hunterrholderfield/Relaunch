@@ -6,7 +6,7 @@ export class HttpError extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly body: unknown) { super(message) }
 }
 
-export const USER_AGENT = 'Curbpeal-App'
+export const USER_AGENT = 'Relaunch-App'
 
 export const sleep: Sleep = (ms, signal) => new Promise((resolve, reject) => {
   if (signal?.aborted) return reject(stopped())

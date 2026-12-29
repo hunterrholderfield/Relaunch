@@ -35,12 +35,12 @@ export function ChatGptSignIn({ settings, onSettings, onUse }: WayProps) {
       <p>{PLAN} It works through Codex, OpenAI’s own free program, which is not on this computer yet. {INSTALL.open}, paste this line and press Enter:</p>
       <div className="command"><code>{INSTALL.line}</code><CopyButton text={INSTALL.line} /></div>
       <div className="row">{again}<LinkOut href={LINKS.codex}>Installation help</LinkOut></div>
-      {checked && !look.busy && <p className="hint" role="status">Still not found. If you just installed it, restart Curbpeal.</p>}
+      {checked && !look.busy && <p className="hint" role="status">Still not found. If you just installed it, restart Relaunch.</p>}
     </> : waiting ? <>
       <p role="status">Your browser is opening. Finish signing in to ChatGPT there, then come back.</p>
       <div className="row"><Button busy>Waiting for sign-in</Button><Button kind="quiet" onClick={() => void api.settings.cancelSignIn()}>Cancel</Button></div>
     </> : st.signedIn === false ? <>
-      <p>{PLAN} You sign in on OpenAI’s own page in your browser; Curbpeal never sees your password.</p>
+      <p>{PLAN} You sign in on OpenAI’s own page in your browser; Relaunch never sees your password.</p>
       <div className="row"><Button kind="primary" onClick={signIn}>Sign in with ChatGPT</Button>{again}</div>
     </> : <>
       <p>{st.signedIn ? 'You are signed in to ChatGPT.' : 'Codex is installed.'} {PLAN}</p>
@@ -57,7 +57,7 @@ export function ClaudeCode({ settings, onSettings, onUse }: WayProps) {
   const st = settings.claudeCode, act = useAction(), ready = st.found && st.signedIn !== false
   return <>
     <p>{!st.found ? 'Claude Code was not found on this computer. Pick another way to connect.'
-      : !ready ? 'Claude Code is on this computer but not signed in. Curbpeal cannot sign you in to it. Pick another way, or check again if that has changed.'
+      : !ready ? 'Claude Code is on this computer but not signed in. Relaunch cannot sign you in to it. Pick another way, or check again if that has changed.'
         : 'Runs the Claude Code already set up on this computer, with the account and limits it has there.'}</p>
     <div className="row">{ready && onUse && <Button kind="primary" busy={act.busy} onClick={() => act.run(async () => onUse(await api.settings.save({ defaultEngine: 'claude-code' })))}>Use Claude Code</Button>}
       {!ready && <Button busy={act.busy} onClick={() => act.run(async () => onSettings(await api.settings.recheck()))}>Check again</Button>}</div>

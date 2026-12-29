@@ -79,7 +79,7 @@ it('goes from an old website to a live replacement', async () => {
   // ChatGPT sign-in runs OpenAI's own program, then the app is ready. Claude login is never offered.
   await page.getByRole('heading', { name: 'ChatGPT sign-in' }).waitFor()
   await shot('01-setup')
-  expect(await page.getByText('not signed in. Curbpeal cannot').count()).toBe(1)
+  expect(await page.getByText('not signed in. Relaunch cannot').count()).toBe(1)
   expect(await page.getByRole('button', { name: /Claude/ }).count()).toBe(0)
   await page.getByRole('button', { name: 'Sign in with ChatGPT' }).click()
   await page.getByText('Your browser is opening').waitFor()

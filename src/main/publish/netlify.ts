@@ -91,7 +91,7 @@ export function netlifyHost(request: Request, token: string, wait: Sleep): LiveH
           if (!(e instanceof HttpError && e.status === 422)) throw e
           const parent = primary.split('.').slice(1).join('.')
           records.push({ type: 'TXT', fqdn: `netlify-challenge.${parent}`, value: challenge(site.id), why: 'Proves to Netlify that you control this domain. Add this first.' })
-          warnings.push(`Netlify did not accept ${primary} yet. It usually wants the netlify-challenge record first; Curbpeal tries again each time you check. If it still fails, the name may be in use on another Netlify site.`)
+          warnings.push(`Netlify did not accept ${primary} yet. It usually wants the netlify-challenge record first; Relaunch tries again each time you check. If it still fails, the name may be in use on another Netlify site.`)
         }
         records.push({ type: 'CNAME', fqdn: primary, value: target, why: `Points ${primary} at the new website.` })
       }

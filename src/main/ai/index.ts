@@ -211,7 +211,7 @@ export const createAi: CreateAi = (deps: AiDeps): Ai => {
           const ids: string[] = []
           for await (const m of openai.makeOpenAi(key.trim()).models.list()) ids.push(m.id)
           const list = mergeOpenAiModels(ids)
-          if (!list.length && apiKey !== undefined) throw new UserError('This OpenAI key works, but it has no access to the GPT-6 models Curbpeal uses. Check the key\'s project and permissions at platform.openai.com.')
+          if (!list.length && apiKey !== undefined) throw new UserError('This OpenAI key works, but it has no access to the GPT-6 models Relaunch uses. Check the key\'s project and permissions at platform.openai.com.')
           return list.length ? list : staticOpenAiModels()
         } catch (e) {
           if (apiKey !== undefined) throw openai.friendlyOpenAiError(e)

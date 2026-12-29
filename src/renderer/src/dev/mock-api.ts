@@ -48,7 +48,7 @@ if (scene !== 'first-run' && scene !== 'empty') {
   boxes.get('halted')!.log.push({ at: at(60 * 24 * 12), stage: 'build', level: 'info', message: 'Build stopped.' })
 }
 let settings: SettingsView = {
-  projectsDir: '/Users/sam/Documents/Curbpeal', defaultEngine: 'claude-code', defaultModel: 'claude-opus-5-6', defaultEffort: 'high', pauseAfterPlan: true, defaultHost: 'vercel',
+  projectsDir: '/Users/sam/Documents/Relaunch', defaultEngine: 'claude-code', defaultModel: 'claude-opus-5-6', defaultEffort: 'high', pauseAfterPlan: true, defaultHost: 'vercel',
   agency: { name: 'Northlight Web', email: 'hello@northlight.example', phone: '01632 960 010', website: 'northlight.example' },
   secrets: { anthropic: scene !== 'first-run', openai: false, vercel: scene !== 'first-run', netlify: false }, secureStorage: scene !== 'first-run', claudeCode: scene === 'first-run' ? { found: true, version: '2.4.1', signedIn: false } : { found: true, version: '2.4.1', signedIn: true }, codex: { found: false }, npxFound: false
 }

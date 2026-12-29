@@ -56,7 +56,7 @@ export function makePublisher(deps: PublishDeps, internals: PublishInternals = {
           : { kind: 'netlify', ready: false, reason: 'Add a Netlify token in Settings. The free plan allows client sites, with about 20 publishes a month.' },
         npx
           ? { kind: 'cloudflare-temp', ready: true, reason: 'No account needed. The link lasts about 60 minutes.' }
-          : { kind: 'cloudflare-temp', ready: false, reason: 'Needs Node.js on this computer. Install it from nodejs.org, then restart Curbpeal.' },
+          : { kind: 'cloudflare-temp', ready: false, reason: 'Needs Node.js on this computer. Install it from nodejs.org, then restart Relaunch.' },
       ]
       return out
     },

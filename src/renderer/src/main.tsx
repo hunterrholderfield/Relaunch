@@ -7,4 +7,4 @@ if (/Macintosh/.test(navigator.userAgent)) document.documentElement.classList.ad
 const root = createRoot(document.getElementById('root')!)
 void connect().then(ok => root.render(ok
   ? <Feedback><App /></Feedback>
-  : <main className="boot-fail"><h1>Curbpeal could not start</h1><p>Close the window and open the app again. If this keeps happening, reinstall Curbpeal.</p></main>))
+  : <main className="boot-fail"><h1>Relaunch could not start</h1><p>Close the window and open the app again. If this keeps happening, reinstall Relaunch.</p></main>))
