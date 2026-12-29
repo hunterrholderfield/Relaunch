@@ -1,0 +1,12 @@
+appId: app.relaunch.desktop
+productName: Relaunch
+directories: { output: dist, buildResources: build }
+# Everything is bundled into out/, so no node_modules are shipped.
+files: ['out/**', 'package.json', '!node_modules/**']
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+npmRebuild: false
+win: { icon: build/icon.png, target: [{ target: nsis, arch: [x64] }] }
+nsis: { oneClick: false, allowToChangeInstallationDirectory: true }
+mac: { icon: build/icon.png, category: public.app-category.developer-tools, identity: '-', target: [{ target: dmg, arch: [x64, arm64] }, { target: zip, arch: [x64, arm64] }] }
+linux: { icon: build/icon.png, category: Development, maintainer: Relaunch, target: [AppImage] }
+publish: null

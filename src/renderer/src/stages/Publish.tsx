@@ -11,7 +11,7 @@ import type { StageProps } from './frame'
 const HOSTS: { kind: HostKind; text: string }[] = [
   { kind: 'vercel', text: 'Stays online in your Vercel account. Can go live on the real domain.' },
   { kind: 'netlify', text: 'Stays online in your Netlify account. Can go live on the real domain.' },
-  { kind: 'cloudflare-temp', text: 'No account needed. The link expires by itself, so use it for a quick look.' }
+  { kind: 'cloudflare-temp', text: 'No account needed. The link lasts about an hour. Publishing this way accepts Cloudflare\'s terms of service.' }
 ]
 export function PublishStage({ ws, nav }: StageProps) {
   const { project: p } = ws, d = p.deployment, live = d?.preview === false, toast = useToast()
