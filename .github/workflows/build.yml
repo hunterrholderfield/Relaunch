@@ -1,7 +1,10 @@
 name: Build installers
 on:
   workflow_dispatch:
+    inputs:
+      release: { description: Also publish these installers as a public release, type: boolean, default: false }
   push: { tags: ['v*'] }
+permissions: { contents: read }
 jobs:
   build:
     strategy:
@@ -24,3 +27,19 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.AppImage
+  # Publishes what the job above built, under the version in package.json. Only when all three systems passed.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, pattern: relaunch-*, merge-multiple: true }
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          cd files
+          sha256sum * > SHA256SUMS.txt
+          gh release create "v$version" * --target "$GITHUB_SHA" --title "Relaunch $version" --notes-file ../docs/release-notes.md
