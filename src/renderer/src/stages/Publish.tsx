@@ -40,6 +40,7 @@ export function PublishStage({ ws, nav }: StageProps) {
           {host === h.kind && s && !s.ready && <div className="host-setup">{h.kind === 'cloudflare-temp'
             ? <><p>{s.reason ?? 'This needs Node.js on your computer.'}</p><div className="row"><Button onClick={() => { void api.settings.get().then(nav.setSettings); hosts.reload() }}>Check again</Button><LinkOut href={LINKS.node}>Get Node.js</LinkOut></div></>
             : <>{!token && s.reason && <p>{s.reason}</p>}<TokenForm label={`Paste a ${HOST_NAME[h.kind]} token`} onSave={async v => nav.setSettings(await api.settings.setSecret(h.kind as 'vercel' | 'netlify', v))}><LinkOut href={h.kind === 'vercel' ? LINKS.vercelTokens : LINKS.netlifyTokens}>Create a token at {HOST_NAME[h.kind]}</LinkOut></TokenForm></>}</div>}
+          {host === h.kind && s?.ready && s.reason && <div className="host-setup"><p>{s.reason}</p></div>}
         </div> })}</fieldset>}
       <div className="publish-options">
         {!live && <Toggle label="Show a concept ribbon" hint="A small strip on every page says this is a proposal, not the official site." checked={ribbon} onChange={setRibbon} disabled={publishing} />}

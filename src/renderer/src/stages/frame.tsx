@@ -67,7 +67,7 @@ function Running({ ws, stage }: { ws: Workspace; stage: RunStage }) {
 /** Sits above an existing result when that stage is running again or its last run failed. */
 export function StageNotice({ ws, stage }: { ws: Workspace; stage: RunStage }) {
   const st = viewStatus(ws.project, stage, ws.log), busy = runningStage(ws.project), run = useRun(ws)
-  if (st === 'running' && !ws.revising) return <Note title={`${STAGE_DOING[stage]}`}>You are looking at the previous result until this finishes.</Note>
+  if (st === 'running' && !ws.revising) return <Note title={`${STAGE_DOING[stage]}`}>{stage === 'build' && !ws.project.currentVersion ? 'The page below updates as Claude works.' : 'You are looking at the previous result until this finishes.'}</Note>
   if (st === 'error') return <Note kind="error" title={`The last ${STAGE_NAME[stage].toLowerCase()} did not finish`} action={<Button busy={run.busy} onClick={() => run.start(stage)}>Try again</Button>}>{run.error ?? ws.project.stages[stage].error}</Note>
   if (st === 'stopped') return <Note kind="warn" title={`The last ${STAGE_NAME[stage].toLowerCase()} was stopped`} action={<Button busy={run.busy} onClick={() => run.start(stage)}>Start again</Button>}>{run.error ?? 'This is the previous result.'}</Note>
   // An earlier stage ran again, so this result no longer matches it.

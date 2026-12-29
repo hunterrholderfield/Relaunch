@@ -24,7 +24,14 @@ export function createDns(fetchImpl: Fetch): DnsLookup {
   const pub: DnsLookup = {
     async lookup(name, type) {
       if (udpWorks) {
-        try { return await viaResolver(resolverFor(PUBLIC), name, type) } catch { /* fall back below */ }
+        try {
+          const found = await viaResolver(resolverFor(PUBLIC), name, type)
+          if (found.length || type !== 'NS') return found
+          // Some networks intercept plain DNS and answer "no such name". Ask over HTTPS before believing that.
+          const second = await doh(name, type).then(r => r.answers, () => [])
+          if (second.length) udpWorks = false
+          return second
+        } catch { /* fall back below */ }
       }
       const answers = (await doh(name, type)).answers
       udpWorks = false // plain DNS failed where HTTPS worked: this network blocks it

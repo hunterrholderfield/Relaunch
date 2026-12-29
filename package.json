@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "dist": "npm run build && electron-builder --publish never",
-    "postinstall": "node node_modules/electron/install.js"
+    "postinstall": "node node_modules/electron/install.js",
+    "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

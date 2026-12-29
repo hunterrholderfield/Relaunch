@@ -122,7 +122,7 @@ function showWindow() {
 function createWindow() {
   const w = new BrowserWindow({
     width: 1360, height: 860, minWidth: 1100, minHeight: 720, show: false, title: 'Relaunch',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111113' : '#fafaf9',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c262c' : '#fbfcfc',
     autoHideMenuBar: true, ...(isMac ? { titleBarStyle: 'hiddenInset' as const } : {}),
     webPreferences: { preload: join(outDir, 'preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false }
   })

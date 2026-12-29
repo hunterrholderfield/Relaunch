@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, relative } from 'node:path'
 import type { AppEvent, ChatMessage, Deployment, GoLive, LogEntry, Plan, Project, PublishOptions, Stage, StageState } from '../../shared/types'
 import type { Ai, CaptureSite, JobContext, PageBrowser, Publisher } from '../contracts'
 import { friendlyError } from './errors'
@@ -155,12 +158,17 @@ export class Runner {
   /** Lets `work` change site/ and saves a version. If it fails or is stopped, the old site comes back untouched. */
   private async changeSite<T>(id: string, signal: AbortSignal, work: () => Promise<T>, label: (r: T) => string) {
     const { store, emit } = this.d
+    const siteDir = join(store.dir(id), 'site')
+    const before = await fingerprint(siteDir)
     const snapshot = await store.snapshotSite(id)
     try {
+      signal.throwIfAborted()
       const result = await work()
       signal.throwIfAborted()
       if (!await store.hasSite(id)) throw new Error('The build ended without a home page. Please try again.')
-      const version = await store.createVersion(id, label(result))
+      // A question in the chat changes nothing, so it is not a new version.
+      const same = before !== undefined && before === await fingerprint(siteDir)
+      const version = same ? undefined : await store.createVersion(id, label(result))
       await snapshot.discard().catch((e) => console.error('Could not remove the backup', e))
       emit({ type: 'site-changed', projectId: id })
       return { result, version }
@@ -187,7 +195,7 @@ export class Runner {
       try {
         const { result, version } = await this.changeSite(id, signal, () => ai.revise(ctx, history, text), () => text)
         await flush()
-        await store.appendChat(id, { role: 'assistant', text: result.reply, versionId: version.id })
+        await store.appendChat(id, { role: 'assistant', text: result.reply, versionId: version?.id })
         await this.setStage(id, 'build', { status: 'done', startedAt: before.startedAt, finishedAt: now() })
       } catch (e) {
         await flush()
@@ -277,6 +285,15 @@ export class Runner {
     })
     return golive
   }
+}
+
+/** Hash of every path and byte in a folder; undefined if it does not exist. */
+async function fingerprint(dir: string): Promise<string | undefined> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => undefined)
+  if (!entries) return undefined
+  const hash = createHash('sha256')
+  for (const file of entries.filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name)).sort()) hash.update(relative(dir, file)).update('\0').update(await readFile(file))
+  return hash.digest('hex')
 }
 
 const now = () => new Date().toISOString()
