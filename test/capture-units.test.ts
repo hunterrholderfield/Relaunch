@@ -110,6 +110,7 @@ describe('detection', () => {
     expect(c.addresses[0]).toContain('NW1 7JE')
     expect(c.hours).toBe('Monday - Friday 9am - 5pm\nSaturday Closed')
   })
+  it('knows music services', () => { expect(socialOf('https://open.spotify.com/artist/abc')?.platform).toBe('Spotify'); expect(socialOf('https://music.apple.com/us/artist/x/1')?.platform).toBe('Apple Music') })
   it('ignores share links', () => { expect(socialOf('https://twitter.com/intent/tweet?x')).toBeUndefined(); expect(socialOf('https://x.com/shop')?.platform).toBe('X'); expect(socialOf('https://netflix.com/a')).toBeUndefined() })
   it('names platforms', () => {
     expect(detectPlatform('https://s.com/wp-content/plugins/elementor/a.js')).toBe('WordPress (Elementor)')

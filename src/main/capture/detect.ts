@@ -65,7 +65,8 @@ const SOCIALS: [string, RegExp][] = [
   ['Facebook', /(?:^|\.)(?:facebook|fb)\.com$/], ['Instagram', /(?:^|\.)instagram\.com$/], ['X', /(?:^|\.)(?:twitter|x)\.com$/], ['LinkedIn', /(?:^|\.)linkedin\.com$/],
   ['YouTube', /(?:^|\.)(?:youtube\.com|youtu\.be)$/], ['TikTok', /(?:^|\.)tiktok\.com$/], ['Pinterest', /(?:^|\.)pinterest\.[a-z.]+$/], ['Yelp', /(?:^|\.)yelp\.[a-z.]+$/],
   ['Google', /^(?:g\.page|maps\.app\.goo\.gl|g\.co)$/], ['Nextdoor', /(?:^|\.)nextdoor\.[a-z.]+$/], ['Tripadvisor', /(?:^|\.)tripadvisor\.[a-z.]+$/], ['WhatsApp', /^(?:wa\.me|api\.whatsapp\.com)$/],
-  ['Threads', /(?:^|\.)threads\.(?:net|com)$/], ['Houzz', /(?:^|\.)houzz\.com$/], ['BBB', /(?:^|\.)bbb\.org$/], ['Angi', /(?:^|\.)(?:angi|angieslist)\.com$/], ['Vimeo', /(?:^|\.)vimeo\.com$/]
+  ['Threads', /(?:^|\.)threads\.(?:net|com)$/], ['Houzz', /(?:^|\.)houzz\.com$/], ['BBB', /(?:^|\.)bbb\.org$/], ['Angi', /(?:^|\.)(?:angi|angieslist)\.com$/], ['Vimeo', /(?:^|\.)vimeo\.com$/],
+  ['Spotify', /^open\.spotify\.com$/], ['Apple Music', /^(?:music|itunes)\.apple\.com$/], ['SoundCloud', /(?:^|\.)soundcloud\.com$/], ['Bandcamp', /\.bandcamp\.com$/]
 ]
 export function socialOf(href: string): { platform: string; url: string } | undefined {
   const u = toUrl(href)

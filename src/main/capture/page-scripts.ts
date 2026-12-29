@@ -61,6 +61,8 @@ export interface RawPage {
 
 export const EXTRACT_SCRIPT = String.raw`(() => {
   const clean = (s) => String(s || '').replace(/[\u200b\u200e\u200f\u00ad\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  /** Text of an element, with a space where a line break separates two words. */
+  const lineText = (el) => { const c = el.cloneNode(true); for (const b of c.querySelectorAll('br')) b.replaceWith(' '); return clean(c.textContent); };
   const abs = (h) => { try { return new URL(h, document.baseURI).href; } catch (e) { return ''; } };
   const attr = (el, n) => (el && el.getAttribute && el.getAttribute(n)) || '';
   const cls = (el) => (attr(el, 'class') + ' ' + attr(el, 'id'));
@@ -93,7 +95,7 @@ export const EXTRACT_SCRIPT = String.raw`(() => {
       if (c.tagName === 'BR') { nl(1); continue; }
       if (!shown(c)) continue;
       const tag = c.tagName, h = /^H([1-6])$/.exec(tag);
-      if (h) { const t = clean(c.textContent); if (t) { nl(2); out += '#'.repeat(+h[1]) + ' ' + t; nl(2); } continue; }
+      if (h) { const t = lineText(c); if (t) { nl(2); out += '#'.repeat(+h[1]) + ' ' + t; nl(2); } continue; }
       if (tag === 'LI') { nl(1); out += '- '; const at = out.length; walk(c); if (!out.slice(at).trim()) out = out.slice(0, at - 2); nl(1); continue; }
       if (tag === 'HR') { nl(2); continue; }
       if (tag === 'TR') {
@@ -114,7 +116,7 @@ export const EXTRACT_SCRIPT = String.raw`(() => {
   walk(body);
   const text = out.split('\n').map((l) => l.trim()).filter((l) => !/^[-|•·\s]+$/.test(l) || l === '').join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
-  const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(shown).map((h) => ({ level: +h.tagName[1], text: clean(h.textContent).slice(0, 300) })).filter((h) => h.text).slice(0, 120);
+  const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(shown).map((h) => ({ level: +h.tagName[1], text: lineText(h).slice(0, 300) })).filter((h) => h.text).slice(0, 120);
 
   // ── links ──
   const links = [], seen = new Set();
