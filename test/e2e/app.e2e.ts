@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
@@ -16,8 +16,15 @@ beforeAll(async () => {
   home = await mkdtemp(join(tmpdir(), 'curbpeal-e2e-'))
   mock = await startMockAnthropic()
   old = await serve(OLD_SITE)
-  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'none') }
-  delete env.ANTHROPIC_API_KEY
+  // Stands in for Claude Code: signed out until its own sign-in has run.
+  await writeFile(join(home, 'claude'), `#!${process.execPath}
+const fs = require('fs'), flag = ${JSON.stringify(join(home, 'signed-in'))}, a = process.argv.slice(2).join(' ')
+if (a === '--version') console.log('2.1.358 (Claude Code)')
+if (a === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) }))
+if (a.startsWith('auth login')) setTimeout(() => fs.writeFileSync(flag, ''), 1500)
+`, { mode: 0o755 })
+  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'claude'), CURBPEAL_CODEX_PATH: join(home, 'none') }
+  delete env.ANTHROPIC_API_KEY; delete env.OPENAI_API_KEY
   app = await _electron.launch({ args: ['--no-sandbox', process.cwd()], env })
   page = await app.firstWindow()
   page.on('pageerror', e => problems.push(String(e)))
@@ -61,17 +68,27 @@ afterAll(async () => {
 })
 
 it('goes from an old website to a live replacement', async () => {
-  // Connect Claude: a wrong key is explained, a good one is accepted.
-  await page.getByLabel('API key').fill('nope')
-  await page.getByRole('button', { name: 'Check and save' }).click()
-  await page.locator('.setup .field-error').waitFor()
+  // Claude sign-in runs Anthropic's own program, then the app is ready.
+  await page.getByRole('heading', { name: 'ChatGPT sign-in' }).waitFor()
   await shot('01-setup')
-  await page.getByLabel('API key').fill('sk-ant-test')
-  await page.getByRole('button', { name: 'Check and save' }).click()
+  await page.getByRole('button', { name: 'Sign in with Claude' }).click()
+  await page.getByText('Your browser is opening').waitFor()
+  await shot('01-signing-in')
   await page.locator('.setup').waitFor({ state: 'detached' })
 
   await page.getByLabel('What website are we replacing?').fill(old.url)
   await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByText('Claude Opus 5.6').first().waitFor()
+  await shot('02-new-signed-in')
+  // This run uses a key instead: a wrong one is explained, a good one is accepted.
+  await page.getByRole('radio', { name: 'Claude API' }).check()
+  await page.getByLabel('API key').fill('nope')
+  await page.getByRole('button', { name: 'Check and save' }).click()
+  await page.locator('.setup .field-error').waitFor()
+  await shot('02-key')
+  await page.getByLabel('API key').fill('sk-ant-test')
+  await page.getByRole('button', { name: 'Check and save' }).click()
+  await page.locator('.setup').waitFor({ state: 'detached' })
   await page.getByText('Claude Opus 5.6').first().waitFor()
   await shot('02-new')
   const pause = page.getByLabel('Pause after the plan so I can edit it')

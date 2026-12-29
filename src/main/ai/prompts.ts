@@ -108,6 +108,11 @@ export const CLI_WORKFLOW = `How to work
 - When you are done, the app will render the pages and show you screenshots and check results so you can refine them.
 - End with a short plain-text summary for the project owner: what you built, choices worth knowing, and which facts are missing and needed from the business.`
 
+/** Codex starts inside ./site and has a sandboxed shell. */
+export const CODEX_WORKFLOW = CLI_WORKFLOW
+  .replace(/- Your working folder is[^\n]*/, '- Your working folder is the new website itself, and the only place you can write. The captured project is next to it in ../ (capture.json, capture/), read-only. There is no web access and nothing to install: write files with apply_patch and use the shell only to look around. Write the HTML and CSS yourself, never through a generator script.')
+  .replace('./site/assets/', './assets/').replace('with Read', 'with your image viewing tool').replaceAll('site/assets/site.css', 'assets/site.css').replaceAll('site/index.html', 'index.html')
+
 export function buildTask(project: Project, capture: Capture, review: Review, plan: Plan): string {
   return `Build the new website in full, following this plan. Improve on it where you see something better, but keep its pages and file names, because redirects depend on them.
 

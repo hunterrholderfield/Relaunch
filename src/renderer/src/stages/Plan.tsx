@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { TextareaHTMLAttributes } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, Check, EllipsisVertical, Hammer, Plus, Trash2 } from 'lucide-react'
-import type { Plan, PlanPage } from '../../../shared/types'
+import { aiName, type Plan, type PlanPage } from '../../../shared/types'
 import { api } from '../api'
 import { count, errorText, fullHex, inkOn, runningStage } from '../lib'
 import { Button, IconButton, Menu, Note, useConfirm } from '../ui'
@@ -51,7 +51,7 @@ function PlanEditor({ ws, plan: saved }: { ws: StageProps['ws']; plan: Plan }) {
   const page = plan.pages[at] ?? plan.pages[0], i = page ? plan.pages.indexOf(page) : 0
   const setPage = (p: PlanPage) => edit({ ...plan, pages: put(plan.pages, i, p) })
   const build = async () => {
-    if (built && !await confirm({ title: 'Build again from this plan?', body: <p>Claude makes a new version from the plan. Changes you asked for after the last build are not carried over. The current version is kept.</p>, confirm: 'Build again' })) return
+    if (built && !await confirm({ title: 'Build again from this plan?', body: <p>{aiName(ws.project.engine)} makes a new version from the plan. Changes you asked for after the last build are not carried over. The current version is kept.</p>, confirm: 'Build again' })) return
     await run.run(async () => { await auto.flush(); ws.set({ stream: undefined }); await api.run.start(ws.project.id, 'build') })
   }
   const vars = wireVars(plan.design.colors)
@@ -102,7 +102,7 @@ function PlanEditor({ ws, plan: saved }: { ws: StageProps['ws']; plan: Plan }) {
   <footer className="actionbar">
     {typeof auto.state === 'object' ? <Note kind="error" action={<Button onClick={() => void auto.flush().catch(() => undefined)}>Save again</Button>}>Your changes are not saved. {auto.state.error}</Note>
       : run.error ? <p className="field-error" role="alert">{run.error}</p>
-      : <p role="status">{locked ? 'The plan can be edited once Claude has finished working.' : auto.state === 'waiting' ? 'Saving' : auto.state === 'saved' ? 'Changes saved' : `${count(plan.pages.length, 'page')}. Click any words to change them.`}</p>}
+      : <p role="status">{locked ? `The plan can be edited once ${aiName(ws.project.engine)} has finished working.` : auto.state === 'waiting' ? 'Saving' : auto.state === 'saved' ? 'Changes saved' : `${count(plan.pages.length, 'page')}. Click any words to change them.`}</p>}
     {running === 'build' || ws.revising ? <Button onClick={() => ws.go('build')}>See the build</Button> : <Button kind="primary" big icon={Hammer} busy={run.busy} disabled={locked || !plan.pages.length} onClick={build}>{built ? 'Build again from this plan' : 'Approve and build'}</Button>}
   </footer></div>
 }

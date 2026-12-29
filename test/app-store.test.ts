@@ -34,6 +34,18 @@ describe('Store', () => {
     const q = await store.patch(p.id, { name: 'New', effort: 'bogus' as never, sourceUrl: 'x' } as never)
     expect(q).toMatchObject({ name: 'New', effort: 'medium', sourceUrl: p.sourceUrl })
   })
+  it('finds projects one folder deeper or under another name, as unzipping leaves them', async () => {
+    const { rename } = await import('node:fs/promises')
+    const a = await store.create({ ...input, name: 'Nested' }), b = await store.create({ ...input, name: 'Renamed' })
+    await mkdir(join(root, 'Nested project.zip files'))
+    await rename(join(root, a.id), join(root, 'Nested project.zip files', a.id))
+    await rename(join(root, b.id), join(root, `${b.id} (1)`))
+    const fresh = new Store(root)
+    expect((await fresh.list()).map(p => p.name).sort()).toEqual(['Nested', 'Renamed'])
+    expect(fresh.dir(a.id)).toBe(join(root, 'Nested project.zip files', a.id))
+    expect((await fresh.patch(b.id, { name: 'Found' })).name).toBe('Found')
+    expect(JSON.parse(await readFile(join(root, `${b.id} (1)`, 'project.json'), 'utf8')).name).toBe('Found')
+  })
   it('serialises concurrent updates', async () => {
     const { id } = await store.create(input)
     await Promise.all(Array.from({ length: 30 }, () => store.update(id, (p) => { p.usage.inputTokens++ })))
@@ -91,7 +103,7 @@ describe('SettingsStore', () => {
   const make = (available: boolean, env = {}) => new SettingsStore({
     file: join(root, 'settings.json'), secretsFile: join(root, 'secrets.json'), defaultProjectsDir: '/p', env,
     box: { available: () => available, encrypt: (t) => Buffer.from([...t].reverse().join('')), decrypt: (b) => [...b.toString()].reverse().join('') },
-    verify: async (_k, v) => { if (v === 'bad') throw new Error('Not accepted') }, tools: async () => ({ claudeCode: { found: false }, npxFound: false })
+    verify: async (_k, v) => { if (v === 'bad') throw new Error('Not accepted') }, tools: async () => ({ claudeCode: { found: false }, codex: { found: false }, npxFound: false })
   })
   it('stores secrets encrypted, verifies first, and shows only whether they are set', async () => {
     const s = make(true); await s.load()

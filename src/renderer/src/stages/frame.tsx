@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { RotateCw } from 'lucide-react'
-import type { Stage } from '../../../shared/types'
+import { aiName, type Stage } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
 import { RUN_STAGES, STAGES, STAGE_DOING, STAGE_NAME, duration, runningStage, useNow, viewStatus } from '../lib'
@@ -12,9 +12,9 @@ import { Button, Note, useAction, useConfirm } from '../ui'
 export interface StageProps { ws: Workspace; nav: Nav }
 const EXPECT: Record<Stage, { what: string }> = {
   capture: { what: 'Curbpeal opens the current website, visits its pages, and saves screenshots, words, pictures and contact details.' },
-  review: { what: 'Claude scores the current website and lists what to fix and what to keep.' },
-  plan: { what: 'Claude writes a mock-up plan: colours, type, pages, and the words for every section. You can edit all of it.' },
-  build: { what: 'Claude builds the new website from the plan. You see it here and can ask for changes.' },
+  review: { what: 'The AI scores the current website and lists what to fix and what to keep.' },
+  plan: { what: 'The AI writes a mock-up plan: colours, type, pages, and the words for every section. You can edit all of it.' },
+  build: { what: 'The AI builds the new website from the plan. You see it here and can ask for changes.' },
   publish: { what: 'Put the new website online at a temporary address and send the link to the business.' },
   golive: { what: 'When the business agrees, move their domain to the new website.' }
 }
@@ -67,7 +67,7 @@ function Running({ ws, stage }: { ws: Workspace; stage: RunStage }) {
 /** Sits above an existing result when that stage is running again or its last run failed. */
 export function StageNotice({ ws, stage }: { ws: Workspace; stage: RunStage }) {
   const st = viewStatus(ws.project, stage, ws.log), busy = runningStage(ws.project), run = useRun(ws)
-  if (st === 'running' && !ws.revising) return <Note title={`${STAGE_DOING[stage]}`}>{stage === 'build' && !ws.project.currentVersion ? 'The page below updates as Claude works.' : 'You are looking at the previous result until this finishes.'}</Note>
+  if (st === 'running' && !ws.revising) return <Note title={`${STAGE_DOING[stage]}`}>{stage === 'build' && !ws.project.currentVersion ? `The page below updates as ${aiName(ws.project.engine)} works.` : 'You are looking at the previous result until this finishes.'}</Note>
   if (st === 'error') return <Note kind="error" title={`The last ${STAGE_NAME[stage].toLowerCase()} did not finish`} action={<Button busy={run.busy} onClick={() => run.start(stage)}>Try again</Button>}>{run.error ?? ws.project.stages[stage].error}</Note>
   if (st === 'stopped') return <Note kind="warn" title={`The last ${STAGE_NAME[stage].toLowerCase()} was stopped`} action={<Button busy={run.busy} onClick={() => run.start(stage)}>Start again</Button>}>{run.error ?? 'This is the previous result.'}</Note>
   // An earlier stage ran again, so this result no longer matches it.

@@ -9,8 +9,8 @@ const price = (input: number, output: number, cacheRead: number): Price => ({ in
 /** Curated facts for models we know. Anything newer still shows up through the Models API, without a price. */
 const TABLE: Record<string, Row> = {
   'claude-opus-5-6': { name: 'Claude Opus 5.6', blurb: 'Best balance of design quality and cost. The right choice for most websites.', price: price(4, 20, 0.2), recommended: true },
-  'claude-fable-5-2': { name: 'Claude Fable 5.2', blurb: 'The most capable model. Slower and about twice the price; for showcase projects.', price: price(8, 40, 0.2) },
-  'claude-sonnet-5-6': { name: 'Claude Sonnet 5.6', blurb: 'Quicker and half the price of Opus, with good results on simpler sites.', price: price(2, 10, 0.1) },
+  'claude-fable-5-2': { name: 'Claude Fable 5.2', blurb: 'The most capable model. Slower and costlier; for showcase projects.', price: price(8, 40, 0.2) },
+  'claude-sonnet-5-6': { name: 'Claude Sonnet 5.6', blurb: 'Quicker and cheaper than Opus, with good results on simpler sites.', price: price(2, 10, 0.1) },
   'claude-haiku-5-5': { name: 'Claude Haiku 5.5', blurb: 'Fastest and cheapest. Good for rough drafts and trying the app out.', price: price(0.1, 0.5, 0.01) }
 }
 /** Older or restricted Claude 5 models, only listed when the user's key offers them. */
@@ -90,5 +90,39 @@ export function toUsage(model: string, t: TokenCounts): Usage {
     const factor = id.startsWith('claude-haiku-5') && t.input + t.cacheRead + t.cacheWrite > 100_000 ? 5 : 1
     cost = (t.input * p.input + t.output * p.output + t.cacheRead * p.cacheRead + t.cacheWrite * p.cacheWrite) * factor / 1e6
   }
+  return { inputTokens: t.input, outputTokens: t.output, cacheReadTokens: t.cacheRead, cacheWriteTokens: t.cacheWrite, costUsd: cost }
+}
+
+// ───────────── OpenAI ─────────────
+
+/** Prices for prompts up to 272K tokens. Above that, input costs double and output half as much again. */
+const OPENAI: Record<string, Row> = {
+  'gpt-6.2-sol': { name: 'GPT-6.2 Sol', blurb: 'Good design and writing at a moderate cost. The right choice for most websites.', price: price(2, 10, 0.1), recommended: true },
+  'gpt-6.3-astra': { name: 'GPT-6.3 Astra', blurb: "OpenAI's most capable model. Slower and costlier; for showcase projects.", price: price(8, 40, 0.4) },
+  'gpt-6.1-terra': { name: 'GPT-6.1 Terra', blurb: 'Lighter and cheaper, for simpler sites.', price: price(1, 5, 0.05) },
+  'gpt-6-luna': { name: 'GPT-6 Luna', blurb: 'Fastest and cheapest. Good for rough drafts and trying the app out.', price: price(0.1, 0.5, 0.01) }
+}
+export const staticOpenAiModels = (): ModelInfo[] => Object.entries(OPENAI).map(([id, row]) => info(id, row))
+
+const parseGpt = (id: string) => {
+  const m = /^gpt-(\d{1,2})(?:\.(\d{1,2}))?-([a-z]+)$/.exec(id)
+  return m ? { family: m[3], version: Number(m[1]) * 100 + Number(m[2] ?? 0) } : undefined
+}
+/** What the account offers → what we show: the models we know, plus anything newer in the same families. */
+export function mergeOpenAiModels(ids: string[]): ModelInfo[] {
+  const known = staticOpenAiModels().filter(m => ids.includes(m.id))
+  const newest = new Map(Object.keys(OPENAI).map(id => { const p = parseGpt(id)!; return [p.family, p.version] }))
+  const newer = [...new Set(ids)].filter(id => { const p = parseGpt(id); return p && newest.has(p.family) && p.version > newest.get(p.family)! })
+    .map((id): ModelInfo => ({ id, name: id.replace(/^gpt-/, 'GPT-').replace(/-([a-z])([a-z]*)$/, (_, a: string, b: string) => ` ${a.toUpperCase()}${b}`), blurb: 'New model from OpenAI.' }))
+  const list = [...known, ...newer]
+  if (list.length && !list.some(m => m.recommended)) list[0].recommended = true
+  return list
+}
+
+/** `t` is one request, or with perRequest false the sum of several, which says nothing about the size of any one prompt. */
+export function openAiUsage(model: string, t: TokenCounts, perRequest = true): Usage {
+  const p = (OPENAI[model] ?? Object.entries(OPENAI).find(([id]) => parseGpt(id)!.family === parseGpt(model)?.family)?.[1])?.price
+  const long = perRequest && t.input + t.cacheRead + t.cacheWrite > 272_000
+  const cost = p ? ((t.input * p.input + t.cacheRead * p.cacheRead + t.cacheWrite * p.cacheWrite) * (long ? 2 : 1) + t.output * p.output * (long ? 1.5 : 1)) / 1e6 : 0
   return { inputTokens: t.input, outputTokens: t.output, cacheReadTokens: t.cacheRead, cacheWriteTokens: t.cacheWrite, costUsd: cost }
 }

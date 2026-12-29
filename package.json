@@ -1,7 +1,7 @@
 {
   "name": "curbpeal",
   "productName": "Curbpeal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn an existing website into a much better one, preview it online, and take it live.",
   "author": "Hunter",
   "private": true,
@@ -28,6 +28,7 @@
     "electron-vite": "^6.0.0",
     "fflate": "^0.8.4",
     "lucide-react": "^1.96.0",
+    "openai": "^7.82.1",
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

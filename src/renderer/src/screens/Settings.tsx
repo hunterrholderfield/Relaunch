@@ -3,13 +3,14 @@ import { Check, FolderOpen } from 'lucide-react'
 import type { HostKind, SecretKey, Settings, SettingsView } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
-import { HOST_NAME, LINKS, errorText } from '../lib'
+import { ENGINE_NAME, HOST_NAME, LINKS, errorText } from '../lib'
 import { Button, Field, LinkOut, Note, Segmented, Toggle, useAction, useConfirm, useToast } from '../ui'
-import { TokenForm } from './EngineSetup'
+import { SignIn, TokenForm } from './EngineSetup'
 import { EnginePicker } from './ModelPicker'
 
 const SECRETS: Record<SecretKey, { name: string; link: string; linkText: string; use: string }> = {
-  anthropic: { name: 'Anthropic API key', link: LINKS.anthropicKeys, linkText: 'Create a key', use: 'Projects set to the Anthropic API stop working until you add a new one.' },
+  anthropic: { name: 'Claude API key', link: LINKS.anthropicKeys, linkText: 'Create a key', use: 'Projects set to the Claude API stop working until you add a new one.' },
+  openai: { name: 'ChatGPT API key', link: LINKS.openaiKeys, linkText: 'Create a key', use: 'Projects set to the ChatGPT API stop working until you add a new one.' },
   vercel: { name: 'Vercel token', link: LINKS.vercelTokens, linkText: 'Create a token', use: 'You will not be able to publish to Vercel until you add a new one. Published sites stay online.' },
   netlify: { name: 'Netlify token', link: LINKS.netlifyTokens, linkText: 'Create a token', use: 'You will not be able to publish to Netlify until you add a new one. Published sites stay online.' }
 }
@@ -26,9 +27,9 @@ function Secret({ kind, nav }: { kind: SecretKey; nav: Nav }) {
   </div>
 }
 
-const JUMPS = [['s-claude', 'Claude'], ['s-publish', 'Publishing'], ['s-agency', 'Your details'], ['s-folder', 'Projects folder']] as const
+const JUMPS = [['s-ai', 'Claude and ChatGPT'], ['s-publish', 'Publishing'], ['s-agency', 'Your details'], ['s-folder', 'Projects folder']] as const
 export function SettingsScreen({ nav }: { nav: Nav }) {
-  const { settings: s, setSettings } = nav, toast = useToast(), folder = useAction(), again = useAction()
+  const { settings: s, setSettings } = nav, toast = useToast(), folder = useAction()
   const patch = async (p: Partial<Settings>) => {
     setSettings({ ...s, ...p })
     try { setSettings(await api.settings.save(p)) } catch (e) { setSettings(s); toast(errorText(e), 'error') }
@@ -37,10 +38,12 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
     <nav aria-label="Settings sections">{JUMPS.map(([id, label]) => <button key={id} type="button" onClick={() => { const h = document.getElementById(id); h?.scrollIntoView({ block: 'start' }); h?.focus({ preventScroll: true }) }}>{label}</button>)}</nav>
     <main><div className="settings-in">
       {!s.secureStorage && <Note kind="warn" title="Keys are kept for this session only">This computer has no keychain that Curbpeal can use, so you will need to enter keys again next time. On Linux, installing GNOME Keyring or KWallet fixes this.</Note>}
-      <section><h2 id="s-claude" tabIndex={-1}>Claude</h2>
+      <section><h2 id="s-ai" tabIndex={-1}>Claude and ChatGPT</h2>
+        {(['claude-code', 'codex'] as const).map(k => { const st = k === 'codex' ? s.codex : s.claudeCode; return <div key={k} className="secret">
+          <div className="secret-head"><span className="label">{ENGINE_NAME[k]}</span><span className={st.found && st.signedIn !== false ? 'chip chip-ok' : 'chip'}>{!st.found ? 'Not installed' : st.signedIn ? 'Signed in' : st.signedIn === false ? 'Signed out' : 'Installed'}</span></div>
+          <SignIn engine={k} settings={s} onSettings={setSettings} primary={k === 'claude-code'} /></div> })}
         <Secret kind="anthropic" nav={nav} />
-        <div className="secret"><div className="secret-head"><span className="label">Claude Code on this computer</span><span className={s.claudeCode.found ? 'chip chip-ok' : 'chip'}>{s.claudeCode.found ? `Found${s.claudeCode.version ? ` ${s.claudeCode.version}` : ''}` : 'Not found'}</span>
-          <Button busy={again.busy} onClick={() => again.run(async () => setSettings(await api.settings.get()))}>Check again</Button>{!s.claudeCode.found && <LinkOut href={LINKS.claudeCode}>How to install it</LinkOut>}</div></div>
+        <Secret kind="openai" nav={nav} />
         <h3>Defaults for new projects</h3>
         <EnginePicker setup={false} value={{ engine: s.defaultEngine, model: s.defaultModel, effort: s.defaultEffort }} settings={s} onSettings={setSettings} onChange={c => void patch({ defaultEngine: c.engine, defaultModel: c.model, defaultEffort: c.effort })} />
         <Toggle label="Pause after the plan so I can edit it" checked={s.pauseAfterPlan} onChange={pauseAfterPlan => void patch({ pauseAfterPlan })} />

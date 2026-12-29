@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { aiName } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
-import { apexOf, domainOf, engineReady, errorText, nameFromUrl, parseAddress } from '../lib'
+import { apexOf, domainOf, bestEngine, engineReady, errorText, nameFromUrl, parseAddress } from '../lib'
 import { Button, Field, Note, Toggle, useAction, useLoad, useToast } from '../ui'
 import { EnginePicker } from './ModelPicker'
 import type { EngineChoice } from './ModelPicker'
@@ -11,9 +12,9 @@ export function NewProject({ nav, url }: { nav: Nav; url: string }) {
   const [address, setAddress] = useState(url), [name, setName] = useState(() => nameFromUrl(url)), [named, setNamed] = useState(false)
   const [brief, setBrief] = useState(''), [pause, setPause] = useState(settings.pauseAfterPlan)
   const [choice, setChoice] = useState<EngineChoice>(() => {
-    const other = settings.defaultEngine === 'api' ? 'claude-code' : 'api'
-    return { engine: !engineReady(settings, settings.defaultEngine) && engineReady(settings, other) ? other : settings.defaultEngine, model: settings.defaultModel, effort: settings.defaultEffort }
+    return { engine: bestEngine(settings), model: settings.defaultModel, effort: settings.defaultEffort }
   })
+  const ai = aiName(choice.engine)
   const existing = useLoad(() => api.projects.list(), [])
   const parsed = parseAddress(address), same = parsed.url && existing.data?.find(p => !p.archived && apexOf(p.sourceUrl) === apexOf(parsed.url!))
   const ready = engineReady(settings, choice.engine) && !!choice.model && !!parsed.url
@@ -31,14 +32,14 @@ export function NewProject({ nav, url }: { nav: Nav; url: string }) {
         <div className="stack">
           <Field label="Website address" error={parsed.error}>{p => <input {...p} type="text" inputMode="url" spellCheck={false} value={address} onChange={e => { setAddress(e.target.value); const u = parseAddress(e.target.value).url; if (!named && u) setName(nameFromUrl(u)) }} />}</Field>
           <Field label="Project name">{p => <input {...p} type="text" value={name} onChange={e => { setName(e.target.value); setNamed(true) }} />}</Field>
-          <Field label="Anything Claude should know?" hint="Goals, tone, things to keep, things the owner dislikes. You can leave this empty.">{p => <textarea {...p} rows={6} value={brief} onChange={e => setBrief(e.target.value)} />}</Field>
-          <Toggle label="Pause after the plan so I can edit it" hint={pause ? 'Claude waits for your approval before building.' : 'Claude goes straight from the plan to the build.'} checked={pause} onChange={setPause} />
+          <Field label={`Anything ${ai} should know?`} hint="Goals, tone, things to keep, things the owner dislikes. You can leave this empty.">{p => <textarea {...p} rows={6} value={brief} onChange={e => setBrief(e.target.value)} />}</Field>
+          <Toggle label="Pause after the plan so I can edit it" hint={pause ? `${ai} waits for your approval before building.` : `${ai} goes straight from the plan to the build.`} checked={pause} onChange={setPause} />
         </div>
         <EnginePicker value={choice} onChange={setChoice} settings={settings} onSettings={nav.setSettings} />
       </div>
     </div></div>
     <footer className="actionbar">
-      {start.error ? <p className="field-error" role="alert">{start.error}</p> : <p>{!engineReady(settings, choice.engine) ? 'Connect Claude to start.' : 'Starts by capturing the current website. Nothing is published until you say so.'}</p>}
+      {start.error ? <p className="field-error" role="alert">{start.error}</p> : <p>{!engineReady(settings, choice.engine) ? `Connect ${ai} to start.` : 'Starts by capturing the current website. Nothing is published until you say so.'}</p>}
       <Button type="submit" kind="primary" big busy={start.busy} disabled={!ready}>Start</Button>
     </footer>
   </form>

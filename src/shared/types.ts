@@ -2,8 +2,17 @@
 
 // ───────────── Models & engines ─────────────
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
-/** 'api' = Anthropic API key. 'claude-code' = the `claude` CLI the user already installed and signed in to. */
-export type EngineKind = 'api' | 'claude-code'
+/**
+ * 'claude-code' = Claude sign-in: Anthropic's own `claude` program, installed and signed in to by the user.
+ * 'codex' = ChatGPT sign-in: OpenAI's own `codex` program, likewise. 'api' = Anthropic API key. 'openai' = OpenAI API key.
+ */
+export type EngineKind = 'claude-code' | 'codex' | 'api' | 'openai'
+/** Engines that run a vendor's program with the user's own sign-in. The app never sees those credentials. */
+export type SignInEngine = 'claude-code' | 'codex'
+export const ENGINES: readonly EngineKind[] = ['claude-code', 'codex', 'api', 'openai']
+export const isSignIn = (e: unknown): e is SignInEngine => e === 'claude-code' || e === 'codex'
+export const aiName = (e: EngineKind) => e === 'codex' || e === 'openai' ? 'ChatGPT' : 'Claude'
+export interface CliStatus { found: boolean; version?: string; /** Absent when the program is too old to say. */ signedIn?: boolean }
 export interface ModelInfo {
   id: string
   name: string
@@ -163,7 +172,7 @@ export interface GoLive {
 
 // ───────────── Settings ─────────────
 /** Secret values never cross to the renderer; it only learns whether they are set. */
-export type SecretKey = 'anthropic' | 'vercel' | 'netlify'
+export type SecretKey = 'anthropic' | 'openai' | 'vercel' | 'netlify'
 export interface Settings {
   projectsDir: string
   defaultEngine: EngineKind; defaultModel: string; defaultEffort: Effort; pauseAfterPlan: boolean
@@ -176,7 +185,8 @@ export interface SettingsView extends Settings {
   secrets: Record<SecretKey, boolean>
   /** false when the OS offers no keychain; secrets are then kept for this session only. */
   secureStorage: boolean
-  claudeCode: { found: boolean; version?: string }
+  claudeCode: CliStatus
+  codex: CliStatus
   npxFound: boolean
 }
 

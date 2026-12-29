@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getDomain } from 'tldts'
+import { ENGINES } from '../../shared/types'
 import type { Effort, EngineKind, HostKind, LogEntry, Project, SettingsView, Stage, StageState } from '../../shared/types'
 import { api } from './api'
 
@@ -15,9 +16,11 @@ export const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }, { value: 'xhigh', label: 'Extra high' }, { value: 'max', label: 'Max' }
 ]
 export const HOST_NAME: Record<HostKind, string> = { vercel: 'Vercel', netlify: 'Netlify', 'cloudflare-temp': 'Temporary link' }
-export const ENGINE_NAME: Record<EngineKind, string> = { api: 'Anthropic API', 'claude-code': 'Claude Code' }
+export const ENGINE_NAME: Record<EngineKind, string> = { 'claude-code': 'Claude sign-in', codex: 'ChatGPT sign-in', api: 'Claude API', openai: 'ChatGPT API' }
 export const LINKS = {
   anthropicKeys: 'https://platform.claude.com/settings/keys',
+  openaiKeys: 'https://platform.openai.com/api-keys',
+  codex: 'https://learn.chatgpt.com/docs/codex/cli',
   claudeCode: 'https://code.claude.com/docs/en/setup',
   vercelTokens: 'https://vercel.com/account/settings/tokens',
   netlifyTokens: 'https://app.netlify.com/user/applications#personal-access-tokens',
@@ -46,7 +49,15 @@ export function nameFromUrl(url: string): string {
   const label = apexOf(url).split('.')[0] ?? ''
   return label.split(/[-_]+/).filter(Boolean).map(w => w[0]!.toUpperCase() + w.slice(1)).join(' ')
 }
-export const engineReady = (s: SettingsView, k: EngineKind) => k === 'api' ? s.secrets.anthropic : s.claudeCode.found
+export function engineReady(s: SettingsView, k: EngineKind): boolean {
+  if (k === 'api') return s.secrets.anthropic
+  if (k === 'openai') return s.secrets.openai
+  // Older versions of these programs cannot say whether they are signed in; running a stage will tell.
+  const cli = k === 'codex' ? s.codex : s.claudeCode
+  return cli.found && cli.signedIn !== false
+}
+/** The usual way to connect, or the first one that works. */
+export const bestEngine = (s: SettingsView): EngineKind => engineReady(s, s.defaultEngine) ? s.defaultEngine : ENGINES.find(k => engineReady(s, k)) ?? s.defaultEngine
 
 /** Model output and captured pages are untrusted, so only plain hex colours reach a style. */
 export const safeHex = (hex: string | undefined, fallback = '#888888') => hex && /^#([\da-f]{3}|[\da-f]{6})$/i.test(hex.trim()) ? hex.trim() : fallback

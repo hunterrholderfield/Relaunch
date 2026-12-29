@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, FolderOpen, SlidersHorizontal, Square } from 'lucide-react'
+import { aiName, isSignIn } from '../../../shared/types'
 import type { Project, Stage } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
@@ -69,12 +70,12 @@ function Options({ project, nav, onClose }: { project: Project; nav: Nav; onClos
   const submit = async () => { if (await save.run(() => api.projects.update(project.id, { ...choice, name: name.trim() || project.name, brief: brief.trim(), pauseAfterPlan: pause }))) onClose() }
   return <Dialog wide title="Project settings" onClose={onClose} footer={<>
     <Button kind="quiet" icon={FolderOpen} onClick={() => void api.projects.openFolder(project.id).catch(e => toast(errorText(e), 'error'))}>Open project folder</Button>
-    {save.error ? <p className="field-error" role="alert">{save.error}</p> : <p className="hint">Changes apply from the next thing Claude does.</p>}
+    {save.error ? <p className="field-error" role="alert">{save.error}</p> : <p className="hint">Changes apply from the next thing {aiName(choice.engine)} does.</p>}
     <Button kind="primary" busy={save.busy} disabled={!engineReady(nav.settings, choice.engine)} onClick={submit}>Save</Button></>}>
     <div className="stack">
       <EnginePicker value={choice} onChange={setChoice} settings={nav.settings} onSettings={nav.setSettings} />
       <Field label="Project name">{p => <input {...p} type="text" value={name} onChange={e => setName(e.target.value)} />}</Field>
-      <Field label="Anything Claude should know?">{p => <textarea {...p} rows={4} value={brief} onChange={e => setBrief(e.target.value)} />}</Field>
+      <Field label={`Anything ${aiName(choice.engine)} should know?`}>{p => <textarea {...p} rows={4} value={brief} onChange={e => setBrief(e.target.value)} />}</Field>
       <Toggle label="Pause after the plan so I can edit it" checked={pause} onChange={setPause} />
     </div>
   </Dialog>
@@ -93,7 +94,7 @@ function Activity({ ws }: { ws: Ws }) {
       {stop.error && <span className="field-error" role="alert">{stop.error}</span>}
       {startedAt && <span className="num" title="Time on this stage">{duration(now - Date.parse(startedAt))}</span>}
       {used > 0 && <span className="num" title={`${p.usage.inputTokens.toLocaleString('en')} in, ${p.usage.outputTokens.toLocaleString('en')} out, ${p.usage.cacheReadTokens.toLocaleString('en')} read from cache`}>{compact(used)} tokens</span>}
-      {(p.usage.costUsd > 0 || used > 0) && <span className="num cost" title="Cost of this project so far">{money(p.usage.costUsd)}</span>}
+      {!isSignIn(p.engine) && (p.usage.costUsd > 0 || used > 0) && <span className="num cost" title="Cost of this project so far">{money(p.usage.costUsd)}</span>}
       {running && <Button icon={Square} busy={stop.busy} onClick={() => stop.run(() => api.run.stop(p.id))}>Stop</Button>}
       <IconButton label={open ? 'Hide activity' : 'Show activity'} aria-expanded={open} aria-controls="activity-panel" icon={open ? ChevronDown : ChevronUp} onClick={() => setOpen(o => !o)} />
     </div>
@@ -113,5 +114,5 @@ export function LogList({ log }: { log: Ws['log'] }) {
 }
 export function StreamText({ text, running }: { text: string | undefined; running: boolean }) {
   const stick = useStickyScroll<HTMLPreElement>(text)
-  return <pre className="stream" {...stick} tabIndex={0} aria-label="What Claude is writing">{text ? <>{text}{running && <i className="caret" aria-hidden />}</> : <span className="muted">{running ? 'Waiting for the first words' : 'What Claude writes shows up here while it works.'}</span>}</pre>
+  return <pre className="stream" {...stick} tabIndex={0} aria-label="What is being written">{text ? <>{text}{running && <i className="caret" aria-hidden />}</> : <span className="muted">{running ? 'Waiting for the first words' : 'What Claude writes shows up here while it works.'}</span>}</pre>
 }

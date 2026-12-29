@@ -1,4 +1,4 @@
-import type { Capture, ChatMessage, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
+import type { Capture, ChatMessage, CliStatus, SignInEngine, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
 
 /**
  * Seams between main-process modules. Nothing but src/main/index.ts, src/main/app/* and
@@ -37,14 +37,16 @@ export type CaptureSite = (ctx: JobContext, browser: PageBrowser) => Promise<Cap
 
 // src/main/ai/index.ts
 export interface AiDeps {
-  getApiKey(): Promise<string | undefined>
+  getApiKey(provider: 'anthropic' | 'openai'): Promise<string | undefined>
   browser: PageBrowser
   /** Local URL serving ctx.dir/site */
   previewUrl(projectId: string): Promise<string>
 }
 export interface Ai {
   listModels(engine: EngineKind, apiKey?: string): Promise<ModelInfo[]>
-  detectClaudeCode(): Promise<{ found: boolean; version?: string }>
+  detectCli(engine: SignInEngine): Promise<CliStatus>
+  /** Starts the vendor's own browser sign-in and waits for it. */
+  signIn(engine: SignInEngine, signal: AbortSignal): Promise<void>
   review(ctx: JobContext, capture: Capture): Promise<Review>
   plan(ctx: JobContext, capture: Capture, review: Review): Promise<Plan>
   /** Writes ctx.dir/site from scratch. */

@@ -1,6 +1,6 @@
 # Curbpeal
 
-A desktop app for Windows, macOS and Linux. Give it a business's website and pick a Claude model. It captures the site,
+A desktop app for Windows, macOS and Linux. Give it a business's website and pick a Claude or ChatGPT model. It captures the site,
 reviews it, writes a mock-up plan, builds a better website, publishes a preview you can pitch, and then works out the DNS
 changes to put it on the real domain.
 
@@ -10,10 +10,17 @@ Node.js 22 or newer.
     npm install
     npm run dev
 
-## Connect Claude
-Either way works, chosen in the app:
-- An Anthropic API key, billed per use. The app shows the running cost of each project.
-- Claude Code, if it is installed and signed in on the same computer.
+## Connect Claude or ChatGPT
+Pick any of these in the app, for all projects or one at a time:
+- **Claude sign-in**: uses your Claude plan through [Claude Code](https://code.claude.com/docs/en/setup), Anthropic's own
+  program. The app starts its sign-in, which opens your browser.
+- **ChatGPT sign-in**: uses your ChatGPT plan through [Codex](https://learn.chatgpt.com/docs/codex/cli), OpenAI's own program.
+- **Claude API** or **ChatGPT API**: a key from Anthropic or OpenAI, billed per use. The app shows each project's running cost.
+
+The sign-ins belong to those programs: Curbpeal never sees or stores your password or session. Anthropic allows people to
+sign in to Claude Code with their own plan, but does not allow third-party developers to offer Claude.ai login in their own
+apps; see its [rules](https://code.claude.com/docs/en/legal-and-compliance). If you distribute Curbpeal to other people as a
+product, have them use API keys.
 
 ## Publish
 - **Vercel** or **Netlify**: paste an access token. The preview stays online and can later move to the real domain.
@@ -23,7 +30,8 @@ Either way works, chosen in the app:
 Previews are hidden from search engines and carry a "concept" ribbon until you go live.
 
 ## Where things are kept
-Projects are plain folders in `Documents/Curbpeal Projects`. Keys are encrypted with the operating system's keychain.
+Projects are plain folders in `Documents/Curbpeal Projects`. Keys are stored only on your computer, encrypted with the
+operating system's keychain.
 
 ## Develop
     npm run typecheck

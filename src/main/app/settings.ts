@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import type { SecretKey, Settings, SettingsView } from '../../shared/types'
+import { ENGINES, type SecretKey, type Settings, type SettingsView } from '../../shared/types'
 import { writeAtomic } from './files'
 
 /** The OS keychain (Electron safeStorage), injected so this file runs under vitest. */
@@ -13,9 +13,9 @@ export interface SettingsDeps {
   box: SecretBox
   env?: Record<string, string | undefined>
   verify(key: SecretKey, value: string): Promise<void>
-  tools(): Promise<Pick<SettingsView, 'claudeCode' | 'npxFound'>>
+  tools(): Promise<Pick<SettingsView, 'claudeCode' | 'codex' | 'npxFound'>>
 }
-const KEYS: SecretKey[] = ['anthropic', 'vercel', 'netlify']
+const KEYS: SecretKey[] = ['anthropic', 'openai', 'vercel', 'netlify']
 
 export class SettingsStore {
   private saved: Partial<Settings> = {}
@@ -33,7 +33,7 @@ export class SettingsStore {
 
   get(): Settings {
     const s: Settings = {
-      projectsDir: this.d.defaultProjectsDir, defaultEngine: 'api', defaultModel: 'claude-opus-5-6', defaultEffort: 'medium', pauseAfterPlan: true,
+      projectsDir: this.d.defaultProjectsDir, defaultEngine: 'claude-code', defaultModel: 'claude-opus-5-6', defaultEffort: 'medium', pauseAfterPlan: true,
       defaultHost: 'vercel', ...this.saved, agency: { name: '', email: '', phone: '', website: '', ...this.saved.agency }
     }
     if (this.d.projectsDirOverride) s.projectsDir = this.d.projectsDirOverride
@@ -63,7 +63,8 @@ export class SettingsStore {
     if (enc && this.d.box.available()) {
       try { return (this.memory[key] = this.d.box.decrypt(Buffer.from(enc, 'base64'))) } catch { delete this.stored[key] /* another machine or keychain */ }
     }
-    return key === 'anthropic' ? (this.d.env ?? process.env).ANTHROPIC_API_KEY?.trim() || undefined : undefined
+    const env = this.d.env ?? process.env
+    return (key === 'anthropic' ? env.ANTHROPIC_API_KEY : key === 'openai' ? env.OPENAI_API_KEY : undefined)?.trim() || undefined
   }
 
   async setSecret(key: SecretKey, input: string): Promise<void> {
@@ -95,7 +96,7 @@ function clean(x: unknown): Partial<Settings> {
   const out: Partial<Settings> = {}
   const oneOf = <T extends string>(val: unknown, list: readonly T[]) => list.find((o) => o === val)
   if (typeof v.projectsDir === 'string' && v.projectsDir) out.projectsDir = v.projectsDir
-  const engine = oneOf(v.defaultEngine, ['api', 'claude-code'] as const); if (engine) out.defaultEngine = engine
+  const engine = oneOf(v.defaultEngine, ENGINES); if (engine) out.defaultEngine = engine
   const effort = oneOf(v.defaultEffort, ['low', 'medium', 'high', 'xhigh', 'max'] as const); if (effort) out.defaultEffort = effort
   const host = oneOf(v.defaultHost, ['vercel', 'netlify', 'cloudflare-temp'] as const); if (host) out.defaultHost = host
   if (typeof v.defaultModel === 'string' && v.defaultModel) out.defaultModel = v.defaultModel

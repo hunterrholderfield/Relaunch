@@ -145,7 +145,7 @@ function stream(res: ServerResponse, model: string, id: string, r: MockReply, to
 
 const textOf = (m: any): string => typeof m?.content === 'string' ? m.content : (m?.content ?? []).map((b: any) => b.type === 'text' ? b.text : b.type === 'tool_result' ? textOf(b) : '').join('\n')
 
-function play(b: any): MockReply {
+export function play(b: any): MockReply {
   const first = textOf(b.messages[0])
   const props = b.output_config?.format?.schema?.properties
   if (props?.scores) return say(JSON.stringify(review(facts(first))))

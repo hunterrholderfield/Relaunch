@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ExternalLink, History, MessageSquare, Monitor, RotateCw, Send, Smartphone, Tablet } from 'lucide-react'
+import { aiName } from '../../../shared/types'
 import { api, media } from '../api'
 import { ago, errorText, openLink, runningStage } from '../lib'
 import { Button, IconButton, LoadError, Segmented, Shot, Spinner, useAction, useConfirm, useLoad, useToast } from '../ui'
@@ -65,7 +66,7 @@ function Chat({ ws, page }: { ws: StageProps['ws']; page: string }) {
   return <div className="chat">
     <div className="chat-list" role="log" aria-label="Changes you asked for" tabIndex={0}>
       {!ws.chat.length && <div className="chat-empty"><p>Ask for a change in your own words.</p>{['Make the phone number bigger on phones', 'Use a calmer tone on the home page', 'Move the reviews higher up'].map(s => <button key={s} type="button" onClick={() => setText(s)}>{s}</button>)}</div>}
-      {ws.chat.map(m => <div key={m.id} className={`msg msg-${m.role}`}><span className="sr">{m.role === 'user' ? 'You' : 'Claude'}</span><p>{m.text}</p><time dateTime={m.at}>{ago(m.at)}</time></div>)}
+      {ws.chat.map(m => <div key={m.id} className={`msg msg-${m.role}`}><span className="sr">{m.role === 'user' ? 'You' : aiName(ws.project.engine)}</span><p>{m.text}</p><time dateTime={m.at}>{ago(m.at)}</time></div>)}
       {working && <div className="msg msg-assistant msg-busy" role="status"><p>{ws.log.at(-1)?.stage === 'build' && Date.parse(ws.log.at(-1)!.at) >= ws.revising!.since - 1000 ? ws.log.at(-1)!.message : 'Working on it'}</p><div className="sweep"><i /></div></div>}
       <div ref={end} />
     </div>

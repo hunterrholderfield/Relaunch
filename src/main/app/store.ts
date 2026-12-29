@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { appendFile, mkdir, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { mediaUrl } from '../../shared/ipc'
+import { ENGINES } from '../../shared/types'
 import type {
   Capture, ChatMessage, LogEntry, NewProjectInput, Plan, Project, ProjectSummary, Review, SiteVersion, Stage, StageState
 } from '../../shared/types'
@@ -50,7 +51,7 @@ function parseProject(id: string, raw: string): Project | null {
     stages[s] = isObject(v) && ['idle', 'running', 'done', 'error'].includes(v.status as string) ? v as StageState : { status: 'idle' }
   }
   return {
-    ...p, id, name: p.name, sourceUrl: p.sourceUrl, brief: p.brief ?? '', engine: p.engine ?? 'api', model: p.model ?? 'claude-opus-5-6',
+    ...p, id, name: p.name, sourceUrl: p.sourceUrl, brief: p.brief ?? '', engine: ENGINES.find((e) => e === p.engine) ?? 'api', model: p.model ?? 'claude-opus-5-6',
     effort: p.effort ?? 'medium', pauseAfterPlan: p.pauseAfterPlan ?? true, createdAt: p.createdAt ?? now, updatedAt: p.updatedAt ?? now, stages,
     usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, ...p.usage },
     versions: Array.isArray(p.versions) ? p.versions : []
@@ -59,15 +60,17 @@ function parseProject(id: string, raw: string): Project | null {
 
 /** Projects on disk. Knows nothing about Electron. */
 export class Store {
+  /** Projects that sit one folder deeper, or in a folder with another name, as unzipping often leaves them. */
+  private elsewhere = new Map<string, string>()
   private queues = new Map<string, Promise<unknown>>()
   constructor(private root: string, private onProject: (p: Project) => void = () => {}) {}
 
   get rootDir() { return this.root }
-  setRoot(dir: string) { this.root = dir }
+  setRoot(dir: string) { this.root = dir; this.elsewhere.clear() }
 
   dir(id: string): string {
     if (typeof id !== 'string' || !ID.test(id)) throw new Error(NOT_FOUND)
-    return join(this.root, id)
+    return this.elsewhere.get(id) ?? join(this.root, id)
   }
   siteDir(id: string) { return join(this.dir(id), 'site') }
 
@@ -94,12 +97,32 @@ export class Store {
   }
 
   private async all(): Promise<Project[]> {
-    const entries = await readdir(this.root, { withFileTypes: true }).catch((e: NodeJS.ErrnoException) => {
+    const folders = async (dir: string) => (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => ({ name: e.name, dir: join(dir, e.name) }))
+    const top = await folders(this.root).catch((e: NodeJS.ErrnoException) => {
       if (e.code === 'ENOENT') return []
       throw e
     })
-    const found = await Promise.all(entries.filter((e) => e.isDirectory() && ID.test(e.name)).map((e) => this.get(e.name).catch(() => null)))
-    return found.filter((p): p is Project => p !== null)
+    const read = async (f: { name: string; dir: string }) => {
+      const raw = await readFile(join(f.dir, 'project.json'), 'utf8').catch(() => undefined)
+      if (raw === undefined) return undefined
+      let id = f.name
+      try { id = String(JSON.parse(raw).id) } catch { /* damaged: parseProject says no */ }
+      return { ...f, id, project: ID.test(id) ? parseProject(id, raw) : null }
+    }
+    const found = (await Promise.all(top.map(async (f) => {
+      const own = await read(f)
+      return own ? [own] : Promise.all((await folders(f.dir).catch(() => [])).slice(0, 50).map(read))
+    }))).flat().filter((x) => x?.project)
+    // The folder in the usual place wins over copies of the same project.
+    const usual = (x: (typeof found)[number]) => x!.dir === join(this.root, x!.id)
+    const projects = new Map<string, Project>()
+    this.elsewhere.clear()
+    for (const x of found.sort((a, b) => Number(usual(b)) - Number(usual(a)) || a!.dir.localeCompare(b!.dir))) {
+      if (projects.has(x!.id)) continue
+      if (!usual(x)) this.elsewhere.set(x!.id, x!.dir)
+      projects.set(x!.id, x!.project!)
+    }
+    return [...projects.values()]
   }
 
   async list(): Promise<ProjectSummary[]> {
@@ -248,7 +271,7 @@ export type ProjectPatch = Partial<Pick<Project, 'name' | 'brief' | 'engine' | '
 function applyPatch(p: Project, x: ProjectPatch): void {
   if (typeof x.name === 'string' && x.name.trim()) p.name = x.name.trim().slice(0, 120)
   if (typeof x.brief === 'string') p.brief = x.brief.slice(0, 20_000)
-  if (x.engine === 'api' || x.engine === 'claude-code') p.engine = x.engine
+  if (x.engine && ENGINES.includes(x.engine)) p.engine = x.engine
   if (typeof x.model === 'string' && /^[\w.:[\]-]{1,100}$/.test(x.model)) p.model = x.model
   if (x.effort && EFFORTS.includes(x.effort)) p.effort = x.effort
   if (typeof x.pauseAfterPlan === 'boolean') p.pauseAfterPlan = x.pauseAfterPlan

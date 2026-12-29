@@ -9,11 +9,17 @@ import { fakeBrowser, makeJob } from './helpers/ai-fixtures'
 const FAKE = String.raw`#!${process.execPath}
 const fs = require('fs'), path = require('path'), args = process.argv.slice(2)
 if (args[0] === '--version') { console.log('2.1.300 (Claude Code)'); process.exit(0) }
+if (args[0] === 'auth') {
+  if (args[1] === 'status') console.log(JSON.stringify({ loggedIn: process.env.FAKE_MODE !== 'signed-out' }))
+  else if (process.env.FAKE_MODE === 'hang') return setInterval(() => {}, 1000)
+  else console.log('https://claude.ai/oauth/secret-link')
+  process.exit(0)
+}
 const out = o => console.log(JSON.stringify({ session_id: 's1', ...o }))
 const val = f => args[args.indexOf(f) + 1]
 let prompt = ''
 process.stdin.on('data', d => prompt += d).on('end', () => {
-  fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ args, prompt, cwd: process.cwd(), system: fs.readFileSync(val('--append-system-prompt-file'), 'utf8') }) + '\n')
+  fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ args, key: process.env.ANTHROPIC_API_KEY, prompt, cwd: process.cwd(), system: fs.readFileSync(val('--append-system-prompt-file'), 'utf8') }) + '\n')
   const mode = process.env.FAKE_MODE
   out({ type: 'system', subtype: 'init' })
   if (mode === 'hang') return setInterval(() => {}, 1000)
@@ -49,10 +55,10 @@ afterEach(async () => { for (const k of keys) delete process.env[k]; await fs.rm
 const unix = test.skipIf(process.platform === 'win32')
 
 unix('finds the version and lists models without a key', async () => {
-  expect(await ai.detectClaudeCode()).toEqual({ found: true, version: '2.1.300' })
+  expect(await ai.detectCli('claude-code')).toEqual({ found: true, version: '2.1.300', signedIn: true })
   expect((await ai.listModels('claude-code')).find(m => m.recommended)?.id).toBe('claude-opus-5-6')
   process.env.CURBPEAL_CLAUDE_PATH = path.join(tools, 'missing')
-  expect(await ai.detectClaudeCode()).toEqual({ found: false })
+  expect(await ai.detectCli('claude-code')).toEqual({ found: false })
 })
 
 unix('review runs read-only, with the prompt on stdin and tools locked down', async () => {
@@ -102,6 +108,24 @@ unix('stopping ends the process', async () => {
   const run = ai.review(job.ctx, job.capture)
   setTimeout(() => job.abort.abort(), 400)
   await expect(run).rejects.toMatchObject({ name: 'AbortError' })
+})
+
+unix('sign-in runs the vendor program and can be cancelled', async () => {
+  await ai.signIn('claude-code', new AbortController().signal)
+  process.env.FAKE_MODE = 'signed-out'
+  expect(await ai.detectCli('claude-code')).toMatchObject({ found: true, signedIn: false })
+  await expect(ai.signIn('claude-code', new AbortController().signal)).rejects.toThrow(/did not finish/)
+  process.env.FAKE_MODE = 'hang'
+  const stop = new AbortController()
+  setTimeout(() => stop.abort(), 300)
+  await expect(ai.signIn('claude-code', stop.signal)).rejects.toThrow('Sign-in cancelled.')
+})
+
+unix('a key in the environment is not used instead of the sign-in', async () => {
+  const before = process.env.ANTHROPIC_API_KEY
+  process.env.ANTHROPIC_API_KEY = 'sk-ant-stray'
+  try { await ai.review(job.ctx, job.capture) } finally { if (before === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = before }
+  expect((await calls())[0].key).toBeUndefined()
 })
 
 test('Windows npm shims resolve to the real program', async () => {

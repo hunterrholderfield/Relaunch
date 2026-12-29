@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type SaveDialogOptions } from 'electron'
 import { zipSync } from 'fflate'
 import { CHANNELS, type Api } from '../../shared/ipc'
+import { ENGINES, isSignIn } from '../../shared/types'
 import type { Ai, Publisher } from '../contracts'
 import { friendlyError } from './errors'
 import { listFiles, writeAtomic } from './files'
@@ -15,6 +16,8 @@ type Handlers = { [G in keyof typeof CHANNELS]: Pick<Api[G], keyof Api[G]> }
 export interface IpcDeps {
   store: Store; settings: SettingsStore; runner: Runner; preview: PreviewServers; ai: Ai; publisher: Publisher
   window(): BrowserWindow | null
+  /** Forgets what was found on this computer, so the next look is fresh. */
+  recheckTools(): void
   trusted(e: IpcMainInvokeEvent): boolean
 }
 
@@ -37,6 +40,7 @@ export function registerIpc(d: IpcDeps): void {
   }
   const fileName = (name: string) => name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .]+|[ .]+$/g, '').slice(0, 80) || 'website'
 
+  let signingIn: AbortController | undefined
   const handlers: Handlers = {
     settings: {
       get: () => settings.view(),
@@ -55,9 +59,21 @@ export function registerIpc(d: IpcDeps): void {
           await store.recover()
         }
         return settings.view()
-      }
+      },
+      recheck: () => { d.recheckTools(); return settings.view() },
+      signIn: async (engine) => {
+        if (!isSignIn(engine)) throw new Error("That sign-in doesn't exist.")
+        signingIn?.abort()
+        const mine = signingIn = new AbortController()
+        try { await ai.signIn(engine, mine.signal) } finally {
+          if (signingIn === mine) signingIn = undefined
+          d.recheckTools()
+        }
+        return settings.view()
+      },
+      cancelSignIn: async () => signingIn?.abort()
     },
-    models: { list: (engine) => ai.listModels(engine === 'claude-code' ? 'claude-code' : 'api') },
+    models: { list: (engine) => ai.listModels(ENGINES.find((k) => k === engine) ?? 'api') },
     projects: {
       list: () => store.list(),
       create: (input) => store.create(input),

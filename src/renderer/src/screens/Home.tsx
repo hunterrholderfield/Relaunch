@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Archive, ArchiveRestore, ArrowRight, EllipsisVertical, FolderOpen, Search, Trash2 } from 'lucide-react'
-import type { ProjectSummary } from '../../../shared/types'
+import { ENGINES, type ProjectSummary } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
 import { STAGES, STAGE_DOING, STAGE_NAME, ago, domainOf, engineReady, errorText, parseAddress } from '../lib'
@@ -11,7 +11,7 @@ export function Home({ nav }: { nav: Nav }) {
   const { settings } = nav
   const [address, setAddress] = useState(''), [error, setError] = useState<string>()
   const projects = useLoad(() => api.projects.list(), [])
-  const connected = engineReady(settings, 'api') || engineReady(settings, 'claude-code')
+  const connected = ENGINES.some(k => engineReady(settings, k))
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined
     const off = api.on(e => { if (e.type !== 'project') return; clearTimeout(t); t = setTimeout(projects.reload, 250) })
@@ -27,11 +27,11 @@ export function Home({ nav }: { nav: Nav }) {
           <input id="address" autoFocus type="text" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="example.com" value={address} aria-invalid={!!error} aria-describedby="address-n" onChange={e => { setAddress(e.target.value); setError(undefined) }} />
           <button type="submit" className="btn btn-primary btn-big">Continue<ArrowRight size={18} aria-hidden /></button>
         </div>
-        <p id="address-n" className={error ? 'field-error' : 'ask-note'} role={error ? 'alert' : undefined}>{error ?? 'Claude looks at the site, plans a better one, then builds it for you to share.'}</p>
+        <p id="address-n" className={error ? 'field-error' : 'ask-note'} role={error ? 'alert' : undefined}>{error ?? 'Curbpeal looks at the site, plans a better one, then builds it for you to share.'}</p>
       </form>
     </section>
     <div className="home-rest">
-      {!connected && <EngineSetup settings={settings} onReady={nav.setSettings} />}
+      {!connected && <EngineSetup settings={settings} onSettings={nav.setSettings} onReady={nav.setSettings} />}
       <Projects projects={projects} nav={nav} connected={connected} />
     </div>
   </main>
