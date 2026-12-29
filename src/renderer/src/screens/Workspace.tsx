@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, FolderOpen, SlidersHorizontal, Square } from 'lucide-react'
-import { aiName, isSignIn } from '../../../shared/types'
+import { aiName, isCli } from '../../../shared/types'
 import type { Project, Stage } from '../../../shared/types'
 import type { Nav } from '../App'
 import { api } from '../api'
@@ -94,7 +94,7 @@ function Activity({ ws }: { ws: Ws }) {
       {stop.error && <span className="field-error" role="alert">{stop.error}</span>}
       {startedAt && <span className="num" title="Time on this stage">{duration(now - Date.parse(startedAt))}</span>}
       {used > 0 && <span className="num" title={`${p.usage.inputTokens.toLocaleString('en')} in, ${p.usage.outputTokens.toLocaleString('en')} out, ${p.usage.cacheReadTokens.toLocaleString('en')} read from cache`}>{compact(used)} tokens</span>}
-      {!isSignIn(p.engine) && (p.usage.costUsd > 0 || used > 0) && <span className="num cost" title="Cost of this project so far">{money(p.usage.costUsd)}</span>}
+      {!isCli(p.engine) && (p.usage.costUsd > 0 || used > 0) && <span className="num cost" title="Cost of this project so far">{money(p.usage.costUsd)}</span>}
       {running && <Button icon={Square} busy={stop.busy} onClick={() => stop.run(() => api.run.stop(p.id))}>Stop</Button>}
       <IconButton label={open ? 'Hide activity' : 'Show activity'} aria-expanded={open} aria-controls="activity-panel" icon={open ? ChevronDown : ChevronUp} onClick={() => setOpen(o => !o)} />
     </div>

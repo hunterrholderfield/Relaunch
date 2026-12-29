@@ -99,7 +99,7 @@ export function createMockApi(): Api {
       get: () => answer(() => settings), save: patch => answer(() => settings = { ...settings, ...patch }),
       setSecret: async (key, value) => { await wait(700); if (value.includes('bad')) throw new Error("Error invoking remote method 'settings.setSecret': Error: That key was not accepted. Check that you copied all of it."); settings = { ...settings, secrets: { ...settings.secrets, [key]: !!value } }; return copy(settings) },
       chooseProjectsDir: () => answer(() => settings), recheck: () => answer(() => settings),
-      signIn: async engine => { await wait(2500); const st = { found: true, version: '2.4.1', signedIn: true }; settings = { ...settings, ...(engine === 'codex' ? { codex: st } : { claudeCode: st }) }; return copy(settings) }, cancelSignIn: async () => undefined
+      signInChatGPT: async () => { await wait(2500); const st = { found: true, version: '2.4.1', signedIn: true }; settings = { ...settings, codex: st }; return copy(settings) }, cancelSignIn: async () => undefined
     },
     models: { list: engine => answer(() => { if (scene === 'fail') throw new Error('Could not reach Anthropic. Check your internet connection, then try again.'); return engine === 'api' ? sample.models : sample.models.map(({ inputPrice: _i, outputPrice: _o, ...m }) => m) }, 250) },
     projects: {

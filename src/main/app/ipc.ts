@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type SaveDialogOptions } from 'electron'
 import { zipSync } from 'fflate'
 import { CHANNELS, type Api } from '../../shared/ipc'
-import { ENGINES, isSignIn } from '../../shared/types'
+import { ENGINES } from '../../shared/types'
 import type { Ai, Publisher } from '../contracts'
 import { friendlyError } from './errors'
 import { listFiles, writeAtomic } from './files'
@@ -61,11 +61,10 @@ export function registerIpc(d: IpcDeps): void {
         return settings.view()
       },
       recheck: () => { d.recheckTools(); return settings.view() },
-      signIn: async (engine) => {
-        if (!isSignIn(engine)) throw new Error("That sign-in doesn't exist.")
+      signInChatGPT: async () => {
         signingIn?.abort()
         const mine = signingIn = new AbortController()
-        try { await ai.signIn(engine, mine.signal) } finally {
+        try { await ai.signInChatGPT(mine.signal) } finally {
           if (signingIn === mine) signingIn = undefined
           d.recheckTools()
         }

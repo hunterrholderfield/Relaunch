@@ -3,14 +3,15 @@
 // ───────────── Models & engines ─────────────
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 /**
- * 'claude-code' = Claude sign-in: Anthropic's own `claude` program, installed and signed in to by the user.
- * 'codex' = ChatGPT sign-in: OpenAI's own `codex` program, likewise. 'api' = Anthropic API key. 'openai' = OpenAI API key.
+ * 'claude-code' = Anthropic's own `claude` program, if the user already has it and signed in to it themselves. Anthropic does
+ * not let other apps offer Claude login, so nothing here may start that sign-in or suggest it.
+ * 'codex' = ChatGPT sign-in through OpenAI's own `codex` program. 'api' = Anthropic API key. 'openai' = OpenAI API key.
  */
 export type EngineKind = 'claude-code' | 'codex' | 'api' | 'openai'
 /** Engines that run a vendor's program with the user's own sign-in. The app never sees those credentials. */
-export type SignInEngine = 'claude-code' | 'codex'
+export type CliEngine = 'claude-code' | 'codex'
 export const ENGINES: readonly EngineKind[] = ['claude-code', 'codex', 'api', 'openai']
-export const isSignIn = (e: unknown): e is SignInEngine => e === 'claude-code' || e === 'codex'
+export const isCli = (e: unknown): e is CliEngine => e === 'claude-code' || e === 'codex'
 export const aiName = (e: EngineKind) => e === 'codex' || e === 'openai' ? 'ChatGPT' : 'Claude'
 export interface CliStatus { found: boolean; version?: string; /** Absent when the program is too old to say. */ signedIn?: boolean }
 export interface ModelInfo {

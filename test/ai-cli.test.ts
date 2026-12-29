@@ -11,8 +11,6 @@ const fs = require('fs'), path = require('path'), args = process.argv.slice(2)
 if (args[0] === '--version') { console.log('2.1.300 (Claude Code)'); process.exit(0) }
 if (args[0] === 'auth') {
   if (args[1] === 'status') console.log(JSON.stringify({ loggedIn: process.env.FAKE_MODE !== 'signed-out' }))
-  else if (process.env.FAKE_MODE === 'hang') return setInterval(() => {}, 1000)
-  else console.log('https://claude.ai/oauth/secret-link')
   process.exit(0)
 }
 const out = o => console.log(JSON.stringify({ session_id: 's1', ...o }))
@@ -110,15 +108,10 @@ unix('stopping ends the process', async () => {
   await expect(run).rejects.toMatchObject({ name: 'AbortError' })
 })
 
-unix('sign-in runs the vendor program and can be cancelled', async () => {
-  await ai.signIn('claude-code', new AbortController().signal)
+unix('a signed-out Claude Code is reported, never signed in from here', async () => {
   process.env.FAKE_MODE = 'signed-out'
   expect(await ai.detectCli('claude-code')).toMatchObject({ found: true, signedIn: false })
-  await expect(ai.signIn('claude-code', new AbortController().signal)).rejects.toThrow(/did not finish/)
-  process.env.FAKE_MODE = 'hang'
-  const stop = new AbortController()
-  setTimeout(() => stop.abort(), 300)
-  await expect(ai.signIn('claude-code', stop.signal)).rejects.toThrow('Sign-in cancelled.')
+  await expect(ai.review(job.ctx, job.capture)).rejects.toThrow(/in Claude Code itself/)
 })
 
 unix('a key in the environment is not used instead of the sign-in', async () => {

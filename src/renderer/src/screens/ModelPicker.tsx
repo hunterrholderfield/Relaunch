@@ -1,8 +1,8 @@
 import { useEffect, useId } from 'react'
-import { ENGINES, aiName, isSignIn } from '../../../shared/types'
+import { isCli } from '../../../shared/types'
 import type { Effort, EngineKind, SettingsView } from '../../../shared/types'
 import { api } from '../api'
-import { EFFORTS, ENGINE_NAME, engineReady } from '../lib'
+import { EFFORTS, ENGINE_NAME, engineReady, enginesFor } from '../lib'
 import { LoadError, Segmented, Spinner, useLoad } from '../ui'
 import { EngineSetup } from './EngineSetup'
 
@@ -13,14 +13,14 @@ export function EnginePicker({ value, onChange, settings, onSettings, setup = tr
   const ready = engineReady(settings, value.engine)
   return <div className="stack">
     <div className="labelled"><span className="label">Run with</span>
-      <Segmented label="Run with" options={ENGINES.map(v => ({ value: v, label: ENGINE_NAME[v] }))} value={value.engine} onChange={engine => onChange({ ...value, engine })} />
+      <Segmented label="Run with" options={enginesFor(settings, value.engine).map(v => ({ value: v, label: ENGINE_NAME[v] }))} value={value.engine} onChange={engine => onChange({ ...value, engine })} />
     </div>
     {ready ? <Models value={value} onChange={onChange} />
-      : !setup ? <p className="hint">{isSignIn(value.engine) ? `Sign in to ${aiName(value.engine)} above to choose a model.` : `Add a ${ENGINE_NAME[value.engine]} key above to choose a model.`}</p>
+      : !setup ? <p className="hint">{value.engine === 'claude-code' ? 'Claude Code is not ready on this computer. Pick another way.' : value.engine === 'codex' ? 'Sign in to ChatGPT above to choose a model.' : `Add a ${ENGINE_NAME[value.engine]} key above to choose a model.`}</p>
       : <EngineSetup only={value.engine} settings={settings} onSettings={onSettings} onReady={s => { onSettings(s); if (engineReady(s, s.defaultEngine)) onChange({ ...value, engine: s.defaultEngine }) }} />}
     {ready && <div className="labelled"><span className="label">Effort</span>
       <Segmented label="Effort" options={EFFORTS} value={value.effort} onChange={effort => onChange({ ...value, effort })} />
-      <p className="hint">Higher effort thinks longer. It takes more time and {isSignIn(value.engine) ? 'uses more of your plan' : 'costs more'}.</p>
+      <p className="hint">Higher effort thinks longer. It takes more time and {isCli(value.engine) ? 'uses more of your plan' : 'costs more'}.</p>
     </div>}
   </div>
 }

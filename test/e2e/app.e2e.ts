@@ -16,14 +16,22 @@ beforeAll(async () => {
   home = await mkdtemp(join(tmpdir(), 'curbpeal-e2e-'))
   mock = await startMockAnthropic()
   old = await serve(OLD_SITE)
-  // Stands in for Claude Code: signed out until its own sign-in has run.
+  // Stands in for a signed-out Claude Code. The app must never start its login.
   await writeFile(join(home, 'claude'), `#!${process.execPath}
-const fs = require('fs'), flag = ${JSON.stringify(join(home, 'signed-in'))}, a = process.argv.slice(2).join(' ')
+const fs = require('fs'), a = process.argv.slice(2).join(' ')
+fs.appendFileSync(${JSON.stringify(join(home, 'claude-calls'))}, a + '\\n')
 if (a === '--version') console.log('2.1.358 (Claude Code)')
-if (a === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) }))
-if (a.startsWith('auth login')) setTimeout(() => fs.writeFileSync(flag, ''), 1500)
+if (a === 'auth status') console.log(JSON.stringify({ loggedIn: false }))
 `, { mode: 0o755 })
-  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'claude'), CURBPEAL_CODEX_PATH: join(home, 'none') }
+  // Stands in for Codex: signed out until its own sign-in has run.
+  await writeFile(join(home, 'codex'), `#!${process.execPath}
+const fs = require('fs'), flag = ${JSON.stringify(join(home, 'signed-in'))}, a = process.argv.slice(2).join(' ')
+if (a === '--version') console.log('codex-cli 0.180.0')
+if (a === 'login status') { const ok = fs.existsSync(flag); console.error(ok ? 'Logged in using ChatGPT' : 'Not logged in'); process.exit(ok ? 0 : 1) }
+if (a === 'login') setTimeout(() => fs.writeFileSync(flag, ''), 1500)
+if (a.startsWith('debug')) console.log(JSON.stringify({ models: [{ slug: 'gpt-6.2-sol', visibility: 'list', input_modalities: ['text', 'image'] }] }))
+`, { mode: 0o755 })
+  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'claude'), CURBPEAL_CODEX_PATH: join(home, 'codex') }
   delete env.ANTHROPIC_API_KEY; delete env.OPENAI_API_KEY
   app = await _electron.launch({ args: ['--no-sandbox', process.cwd()], env })
   page = await app.firstWindow()
@@ -68,17 +76,20 @@ afterAll(async () => {
 })
 
 it('goes from an old website to a live replacement', async () => {
-  // Claude sign-in runs Anthropic's own program, then the app is ready.
+  // ChatGPT sign-in runs OpenAI's own program, then the app is ready. Claude login is never offered.
   await page.getByRole('heading', { name: 'ChatGPT sign-in' }).waitFor()
   await shot('01-setup')
-  await page.getByRole('button', { name: 'Sign in with Claude' }).click()
+  expect(await page.getByText('not signed in. Curbpeal cannot').count()).toBe(1)
+  expect(await page.getByRole('button', { name: /Claude/ }).count()).toBe(0)
+  await page.getByRole('button', { name: 'Sign in with ChatGPT' }).click()
   await page.getByText('Your browser is opening').waitFor()
   await shot('01-signing-in')
   await page.locator('.setup').waitFor({ state: 'detached' })
 
   await page.getByLabel('What website are we replacing?').fill(old.url)
   await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByText('Claude Opus 5.6').first().waitFor()
+  await page.locator('.model').first().waitFor()
+  expect(await readFile(join(home, 'claude-calls'), 'utf8')).not.toMatch(/login/)
   await shot('02-new-signed-in')
   // This run uses a key instead: a wrong one is explained, a good one is accepted.
   await page.getByRole('radio', { name: 'Claude API' }).check()

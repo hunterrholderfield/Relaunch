@@ -5,7 +5,7 @@ import type { Nav } from '../App'
 import { api } from '../api'
 import { ENGINE_NAME, HOST_NAME, LINKS, errorText } from '../lib'
 import { Button, Field, LinkOut, Note, Segmented, Toggle, useAction, useConfirm, useToast } from '../ui'
-import { SignIn, TokenForm } from './EngineSetup'
+import { ChatGptSignIn, ClaudeCode, TokenForm } from './EngineSetup'
 import { EnginePicker } from './ModelPicker'
 
 const SECRETS: Record<SecretKey, { name: string; link: string; linkText: string; use: string }> = {
@@ -39,9 +39,9 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
     <main><div className="settings-in">
       {!s.secureStorage && <Note kind="warn" title="Keys are kept for this session only">This computer has no keychain that Curbpeal can use, so you will need to enter keys again next time. On Linux, installing GNOME Keyring or KWallet fixes this.</Note>}
       <section><h2 id="s-ai" tabIndex={-1}>Claude and ChatGPT</h2>
-        {(['claude-code', 'codex'] as const).map(k => { const st = k === 'codex' ? s.codex : s.claudeCode; return <div key={k} className="secret">
+        {(['codex', 'claude-code'] as const).filter(k => k === 'codex' || s.claudeCode.found).map(k => { const st = k === 'codex' ? s.codex : s.claudeCode; return <div key={k} className="secret">
           <div className="secret-head"><span className="label">{ENGINE_NAME[k]}</span><span className={st.found && st.signedIn !== false ? 'chip chip-ok' : 'chip'}>{!st.found ? 'Not installed' : st.signedIn ? 'Signed in' : st.signedIn === false ? 'Signed out' : 'Installed'}</span></div>
-          <SignIn engine={k} settings={s} onSettings={setSettings} primary={k === 'claude-code'} /></div> })}
+          {k === 'codex' ? <ChatGptSignIn settings={s} onSettings={setSettings} /> : <ClaudeCode settings={s} onSettings={setSettings} />}</div> })}
         <Secret kind="anthropic" nav={nav} />
         <Secret kind="openai" nav={nav} />
         <h3>Defaults for new projects</h3>

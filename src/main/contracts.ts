@@ -1,4 +1,4 @@
-import type { Capture, ChatMessage, CliStatus, SignInEngine, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
+import type { Capture, ChatMessage, CliStatus, CliEngine, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
 
 /**
  * Seams between main-process modules. Nothing but src/main/index.ts, src/main/app/* and
@@ -44,9 +44,9 @@ export interface AiDeps {
 }
 export interface Ai {
   listModels(engine: EngineKind, apiKey?: string): Promise<ModelInfo[]>
-  detectCli(engine: SignInEngine): Promise<CliStatus>
+  detectCli(engine: CliEngine): Promise<CliStatus>
   /** Starts the vendor's own browser sign-in and waits for it. */
-  signIn(engine: SignInEngine, signal: AbortSignal): Promise<void>
+  signInChatGPT(signal: AbortSignal): Promise<void>
   review(ctx: JobContext, capture: Capture): Promise<Review>
   plan(ctx: JobContext, capture: Capture, review: Review): Promise<Plan>
   /** Writes ctx.dir/site from scratch. */

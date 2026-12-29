@@ -8,7 +8,7 @@ import { fakeBrowser, makeJob } from './helpers/ai-fixtures'
 const FAKE = String.raw`#!${process.execPath}
 const fs = require('fs'), path = require('path'), args = process.argv.slice(2), mode = process.env.FAKE_MODE
 if (args[0] === '--version') { console.log('codex-cli 0.180.0'); process.exit(0) }
-if (args[0] === 'login') { if (args[1] === 'status') { console.error(mode === 'signed-out' ? 'Not logged in' : 'Logged in using ChatGPT'); process.exit(mode === 'signed-out' ? 1 : 0) } process.exit(0) }
+if (args[0] === 'login') { if (args[1] === 'status') { console.error(mode === 'signed-out' ? 'Not logged in' : 'Logged in using ChatGPT'); process.exit(mode === 'signed-out' ? 1 : 0) } if (mode === 'hang') return setInterval(() => {}, 1000); process.exit(0) }
 if (args[0] === 'debug') { console.log(JSON.stringify({ models: ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-5.5'].map(slug => ({ slug, visibility: 'list', input_modalities: ['text', 'image'] })) })); process.exit(0) }
 const out = o => console.log(JSON.stringify(o))
 let prompt = ''
@@ -50,10 +50,19 @@ unix('finds Codex, its sign-in and its models', async () => {
   const list = await ai.listModels('codex')
   expect(list.map(m => m.id)).toEqual(['gpt-6.2-sol', 'gpt-6.3-astra'])
   expect(list[0]).not.toHaveProperty('inputPrice') // a plan is not billed per token
-  await ai.signIn('codex', new AbortController().signal)
   process.env.FAKE_MODE = 'signed-out'
   expect(await ai.detectCli('codex')).toMatchObject({ found: true, signedIn: false })
   await expect(ai.review(job.ctx, job.capture)).rejects.toThrow(/not signed in to ChatGPT/)
+})
+
+unix('sign-in runs OpenAI\'s own program and can be cancelled', async () => {
+  await ai.signInChatGPT(new AbortController().signal)
+  process.env.FAKE_MODE = 'signed-out'
+  await expect(ai.signInChatGPT(new AbortController().signal)).rejects.toThrow(/did not finish/)
+  process.env.FAKE_MODE = 'hang'
+  const stop = new AbortController()
+  setTimeout(() => stop.abort(), 300)
+  await expect(ai.signInChatGPT(stop.signal)).rejects.toThrow('Sign-in cancelled.')
 })
 
 unix('review is read-only and sees the screenshots', async () => {

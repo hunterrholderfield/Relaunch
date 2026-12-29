@@ -16,12 +16,11 @@ export const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }, { value: 'xhigh', label: 'Extra high' }, { value: 'max', label: 'Max' }
 ]
 export const HOST_NAME: Record<HostKind, string> = { vercel: 'Vercel', netlify: 'Netlify', 'cloudflare-temp': 'Temporary link' }
-export const ENGINE_NAME: Record<EngineKind, string> = { 'claude-code': 'Claude sign-in', codex: 'ChatGPT sign-in', api: 'Claude API', openai: 'ChatGPT API' }
+export const ENGINE_NAME: Record<EngineKind, string> = { 'claude-code': 'Claude Code', codex: 'ChatGPT sign-in', api: 'Claude API', openai: 'ChatGPT API' }
 export const LINKS = {
   anthropicKeys: 'https://platform.claude.com/settings/keys',
   openaiKeys: 'https://platform.openai.com/api-keys',
   codex: 'https://learn.chatgpt.com/docs/codex/cli',
-  claudeCode: 'https://code.claude.com/docs/en/setup',
   vercelTokens: 'https://vercel.com/account/settings/tokens',
   netlifyTokens: 'https://app.netlify.com/user/applications#personal-access-tokens',
   node: 'https://nodejs.org/en/download'
@@ -56,8 +55,10 @@ export function engineReady(s: SettingsView, k: EngineKind): boolean {
   const cli = k === 'codex' ? s.codex : s.claudeCode
   return cli.found && cli.signedIn !== false
 }
+/** Claude Code is only for people who already have it, so it is left out unless it is on this computer or already in use. */
+export const enginesFor = (s: SettingsView, current?: EngineKind) => ENGINES.filter(k => k !== 'claude-code' || s.claudeCode.found || current === k)
 /** The usual way to connect, or the first one that works. */
-export const bestEngine = (s: SettingsView): EngineKind => engineReady(s, s.defaultEngine) ? s.defaultEngine : ENGINES.find(k => engineReady(s, k)) ?? s.defaultEngine
+export const bestEngine = (s: SettingsView): EngineKind => engineReady(s, s.defaultEngine) ? s.defaultEngine : ENGINES.find(k => engineReady(s, k)) ?? (enginesFor(s).includes(s.defaultEngine) ? s.defaultEngine : 'codex')
 
 /** Model output and captured pages are untrusted, so only plain hex colours reach a style. */
 export const safeHex = (hex: string | undefined, fallback = '#888888') => hex && /^#([\da-f]{3}|[\da-f]{6})$/i.test(hex.trim()) ? hex.trim() : fallback

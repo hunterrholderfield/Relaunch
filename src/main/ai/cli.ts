@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
-import { aiName, type CliStatus, type SignInEngine } from '../../shared/types'
+import { aiName, type CliStatus, type CliEngine } from '../../shared/types'
 import type { JobContext } from '../contracts'
 import { abortError, throwIfAborted, UserError } from './errors'
 import type { TokenCounts } from './models'
@@ -39,17 +39,17 @@ export async function resolveShim(cmd: string): Promise<{ file: string; args: st
   return undefined
 }
 
-const PROGRAM: Record<SignInEngine, { command: string; override: string; name: string; login: string[]; hint: string }> = {
-  'claude-code': { command: 'claude', override: 'CURBPEAL_CLAUDE_PATH', name: 'Claude Code', login: ['auth', 'login', '--claudeai'], hint: 'claude auth login' },
-  codex: { command: 'codex', override: 'CURBPEAL_CODEX_PATH', name: 'Codex', login: ['login'], hint: 'codex login' }
+const PROGRAM: Record<CliEngine, { command: string; override: string }> = {
+  'claude-code': { command: 'claude', override: 'CURBPEAL_CLAUDE_PATH' },
+  codex: { command: 'codex', override: 'CURBPEAL_CODEX_PATH' }
 }
-export const NOT_FOUND: Record<SignInEngine, string> = {
-  'claude-code': 'Claude sign-in needs Claude Code, which was not found on this computer. Settings shows how to install it. You can also switch this project to another way to connect.',
+export const NOT_FOUND: Record<CliEngine, string> = {
+  'claude-code': 'This project runs with Claude Code, which was not found on this computer. Switch the project to another way to connect.',
   codex: 'ChatGPT sign-in needs OpenAI Codex, which was not found on this computer. Settings shows how to install it. You can also switch this project to another way to connect.'
 }
 
-const cached = new Map<SignInEngine, Cli>()
-export async function findCli(engine: SignInEngine): Promise<Cli | undefined> {
+const cached = new Map<CliEngine, Cli>()
+export async function findCli(engine: CliEngine): Promise<Cli | undefined> {
   const { command, override: variable } = PROGRAM[engine], override = process.env[variable]
   if (override) return await isFile(override) ? { file: override, args: [], path: process.env.PATH ?? '' } : undefined
   const known = cached.get(engine)
@@ -87,7 +87,7 @@ export const ask = (cli: Cli, args: string[], timeout = 15_000) => new Promise<{
 })
 
 /** Whether the program says it is signed in; undefined when it cannot tell us. */
-async function signedIn(engine: SignInEngine, cli: Cli): Promise<boolean | undefined> {
+async function signedIn(engine: CliEngine, cli: Cli): Promise<boolean | undefined> {
   if (engine === 'codex') {
     const { code, out } = await ask(cli, ['login', 'status'])
     return code === 0 ? true : /not logged in/i.test(out) ? false : undefined
@@ -96,7 +96,7 @@ async function signedIn(engine: SignInEngine, cli: Cli): Promise<boolean | undef
   try { const v = JSON.parse(out).loggedIn; return typeof v === 'boolean' ? v : undefined } catch { return undefined }
 }
 
-export async function cliStatus(engine: SignInEngine): Promise<CliStatus> {
+export async function cliStatus(engine: CliEngine): Promise<CliStatus> {
   const cli = await findCli(engine).catch(() => undefined)
   if (!cli) return { found: false }
   const [version, inside] = await Promise.all([ask(cli, ['--version']), signedIn(engine, cli)])
@@ -107,26 +107,26 @@ export async function cliStatus(engine: SignInEngine): Promise<CliStatus> {
 
 const SIGN_IN_MS = 10 * 60_000
 /**
- * Starts the vendor's own sign-in, which opens the user's browser and finishes there. We only wait for it to end:
+ * Starts OpenAI's own sign-in for Codex, which opens the user's browser and finishes there. We only wait for it to end:
  * its output, which holds one-time links, is neither read nor shown, and no credential passes through this app.
  */
-export async function signIn(engine: SignInEngine, signal: AbortSignal): Promise<void> {
+export async function signInChatGPT(signal: AbortSignal): Promise<void> {
   throwIfAborted(signal)
-  const { name, login, hint } = PROGRAM[engine], cli = await findCli(engine)
-  if (!cli) throw new UserError(NOT_FOUND[engine])
-  const failed = `The sign-in did not finish. Try again. If no browser window opens, open a terminal, run "${hint}", then choose Check again here.`
+  const cli = await findCli('codex')
+  if (!cli) throw new UserError(NOT_FOUND.codex)
+  const failed = 'The sign-in did not finish. Try again. If no browser window opens, open a terminal, run "codex login", then choose Check again here.'
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(cli.file, [...cli.args, ...login], { env: childEnv(cli), stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true, detached: !win })
+    const child = spawn(cli.file, [...cli.args, 'login'], { env: childEnv(cli), stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true, detached: !win })
     const done = (err?: Error) => { clearTimeout(timer); signal.removeEventListener('abort', cancel); err ? reject(err) : resolve() }
     const cancel = () => { stop(child); done(new UserError('Sign-in cancelled.')) }
     const timer = setTimeout(() => { stop(child); done(new UserError(failed)) }, SIGN_IN_MS)
     signal.addEventListener('abort', cancel, { once: true })
     if (signal.aborted) return cancel()
     child.stdin.on('error', () => {})
-    child.on('error', () => done(new UserError(`${name} could not be started. Reinstall it and try again.`)))
+    child.on('error', () => done(new UserError('Codex could not be started. Reinstall it and try again.')))
     child.on('exit', code => done(code === 0 ? undefined : new UserError(failed)))
   })
-  if (await signedIn(engine, cli) === false) throw new UserError(failed)
+  if (await signedIn('codex', cli) === false) throw new UserError(failed)
 }
 
 export function stop(child: ChildProcess) {
@@ -156,7 +156,7 @@ export interface RunOptions {
 export interface RunResult { text: string; structured?: unknown; sessionId?: string; costUsd: number; /** Codex: tokens so far, because a resumed run reports the running total. */ tokens?: TokenCounts }
 
 const PROBLEMS: Record<string, string> = {
-  authentication_failed: 'You are not signed in to Claude. Open Settings, choose Sign in with Claude, then try again.',
+  authentication_failed: 'Claude Code is not signed in on this computer. Sign in to it in Claude Code itself, or switch this project to another way to connect, then try again.',
   oauth_org_not_allowed: 'Your organisation does not allow this Claude Code sign-in. Ask your administrator, or use an API key in Settings.',
   account_on_hold: 'Your Claude account is on hold. Check it at claude.ai, then try again.',
   billing_error: 'Your Claude account has a billing problem or no credit left. Check your plan, then try again.',

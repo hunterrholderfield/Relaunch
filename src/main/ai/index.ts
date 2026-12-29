@@ -1,11 +1,11 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { aiName, isSignIn, type Capture, type ChatMessage, type ModelInfo, type Plan, type Project, type Review } from '../../shared/types'
+import { aiName, isCli, type Capture, type ChatMessage, type ModelInfo, type Plan, type Project, type Review } from '../../shared/types'
 import type { Ai, AiDeps, CreateAi, JobContext } from '../contracts'
 import { agentLoop, makeClient, structured, type Content, type LoopOptions } from './api'
 import { describeIssues, type Issue } from './check'
-import { cliStatus, findCli, NOT_FOUND, runClaude, signIn, structuredCli, type RunOptions, type RunResult } from './cli'
+import { cliStatus, findCli, NOT_FOUND, runClaude, signInChatGPT, structuredCli, type RunOptions, type RunResult } from './cli'
 import { codexModels, runCodex } from './codex'
 import { keyPages } from './dossier'
 import { friendlyApiError, throwIfAborted, UserError } from './errors'
@@ -232,7 +232,7 @@ export const createAi: CreateAi = (deps: AiDeps): Ai => {
     },
 
     detectCli: cliStatus,
-    signIn,
+    signInChatGPT,
 
     async review(ctx, capture) {
       ctx.log('info', 'Looking closely at the current website')
@@ -249,7 +249,7 @@ export const createAi: CreateAi = (deps: AiDeps): Ai => {
     },
 
     async build(ctx, capture, review, plan) {
-      const { engine } = ctx.project, viaCli = isSignIn(engine)
+      const { engine } = ctx.project, viaCli = isCli(engine)
       // Fail before clearing the old build, not after.
       const api = viaCli ? undefined : await client(ctx)
       if (viaCli && !await findCli(engine)) throw new UserError(NOT_FOUND[engine])
@@ -290,7 +290,7 @@ export const createAi: CreateAi = (deps: AiDeps): Ai => {
         const fresh = async () => (await box.check()).issues.filter(i => i.level === 'error' && !before.has(i.file + i.message))
         const files = await box.list_files()
         let reply: string
-        if (isSignIn(ctx.project.engine)) {
+        if (isCli(ctx.project.engine)) {
           const { run: go, workflow, site: at, up } = program(ctx.project)
           const system = builderSystem(workflow.replace(/\n- End with[^\n]*/, '').replace(/\n- Start with[^\n]*/, ''))
           const onTool = followCli(ctx)

@@ -1,6 +1,6 @@
 import type {
   AppEvent, Capture, ChatMessage, Deployment, Effort, EngineKind, GoLive, HostKind, LogEntry, ModelInfo, NewProjectInput,
-  Plan, Project, ProjectSummary, PublishOptions, Review, SecretKey, Settings, SettingsView, SignInEngine, Stage
+  Plan, Project, ProjectSummary, PublishOptions, Review, SecretKey, Settings, SettingsView, Stage
 } from './types'
 
 /** Exposed as window.curbpeal. Every method rejects with an Error whose message is fit to show the user. */
@@ -14,7 +14,8 @@ export interface Api {
     /** Looks again for the sign-in programs and whether they are signed in. */
     recheck(): Promise<SettingsView>
     /** Runs the vendor's own sign-in, which opens the browser. Resolves once signed in; rejects when it fails or is cancelled. */
-    signIn(engine: SignInEngine): Promise<SettingsView>
+    /** ChatGPT only: Claude login must never be offered here. */
+    signInChatGPT(): Promise<SettingsView>
     cancelSignIn(): Promise<void>
   }
   models: { list(engine: EngineKind): Promise<ModelInfo[]> }
@@ -65,7 +66,7 @@ export interface Api {
 
 /** IPC channel is `${group}.${method}`, args passed positionally. Events go over 'event'. */
 export const CHANNELS = {
-  settings: ['get', 'save', 'setSecret', 'chooseProjectsDir', 'recheck', 'signIn', 'cancelSignIn'],
+  settings: ['get', 'save', 'setSecret', 'chooseProjectsDir', 'recheck', 'signInChatGPT', 'cancelSignIn'],
   models: ['list'],
   projects: ['list', 'create', 'get', 'update', 'remove', 'openFolder', 'capture', 'review', 'plan', 'savePlan', 'log', 'chat'],
   run: ['start', 'stop', 'revise', 'restoreVersion'],

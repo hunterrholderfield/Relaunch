@@ -12,15 +12,15 @@ Node.js 22 or newer.
 
 ## Connect Claude or ChatGPT
 Pick any of these in the app, for all projects or one at a time:
-- **Claude sign-in**: uses your Claude plan through [Claude Code](https://code.claude.com/docs/en/setup), Anthropic's own
-  program. The app starts its sign-in, which opens your browser.
 - **ChatGPT sign-in**: uses your ChatGPT plan through [Codex](https://learn.chatgpt.com/docs/codex/cli), OpenAI's own program.
 - **Claude API** or **ChatGPT API**: a key from Anthropic or OpenAI, billed per use. The app shows each project's running cost.
 
-The sign-ins belong to those programs: Curbpeal never sees or stores your password or session. Anthropic allows people to
-sign in to Claude Code with their own plan, but does not allow third-party developers to offer Claude.ai login in their own
-apps; see its [rules](https://code.claude.com/docs/en/legal-and-compliance). If you distribute Curbpeal to other people as a
-product, have them use API keys.
+The ChatGPT sign-in belongs to Codex: Curbpeal never sees or stores your password or session.
+
+Curbpeal does not offer a Claude login, because Anthropic does not allow other apps to
+([its rules](https://code.claude.com/docs/en/legal-and-compliance)). To use Claude, add an API key. If Claude Code is already
+installed and signed in on your computer, Curbpeal can run it for your own projects; check Anthropic's rules for whether that
+suits your use.
 
 ## Publish
 - **Vercel** or **Netlify**: paste an access token. The preview stays online and can later move to the real domain.
