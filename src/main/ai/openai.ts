@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import OpenAI from 'openai'
 import { z } from 'zod'
-import type { JobContext } from '../contracts'
+import type { AiDeps, JobContext } from '../contracts'
 import type { Content, LoopOptions } from './api'
 import { abortError, sleep, throwIfAborted, UserError } from './errors'
 import { openAiUsage } from './models'
@@ -14,6 +14,35 @@ type Request = Pick<OpenAI.Responses.ResponseCreateParamsStreaming, 'instruction
 
 /** OPENAI_BASE_URL is honoured by the SDK itself. */
 export const makeOpenAi = (apiKey: string) => new OpenAI({ apiKey, organization: null, project: null, maxRetries: 4 })
+
+/** Uses the person's ChatGPT plan. The token lasts an hour and builds can take longer, so it is asked for on every request. */
+export const makePlanClient = (account: AiDeps['chatgpt']) => new OpenAI({ apiKey: () => account.accessToken(), baseURL: account.apiBase, organization: null, project: null, maxRetries: 0 })
+export interface Client { sdk: OpenAI; /** Billed to a ChatGPT plan, which accepts fewer request options. */ plan: boolean }
+
+/** The models a ChatGPT plan offers. This list has its own shape, unlike the one for API keys. */
+export async function planModels(account: AiDeps['chatgpt']): Promise<string[]> {
+  const res = await fetch(`${account.apiBase}/models`, { headers: { authorization: `Bearer ${await account.accessToken()}` }, signal: AbortSignal.timeout(20_000) })
+  if (!res.ok) throw new Error(`models: ${res.status}`)
+  const { models } = await res.json() as { models?: { slug?: string; visibility?: string; input_modalities?: string[] }[] }
+  if (!Array.isArray(models)) throw new Error('models: unexpected answer')
+  return models.filter(m => m.visibility === 'list' && m.input_modalities?.includes('image') !== false).map(m => String(m.slug))
+}
+
+const USAGE_LIMIT = 'subscription_sharing_usage_limit_exceeded'
+const PLAN_BUSY = ['subscription_sharing_usage_unavailable', 'subscription_sharing_user_unavailable']
+function friendlyPlanError(err: unknown): Error | undefined {
+  // The sign-in explains itself; the SDK passes its error on, sometimes wrapped.
+  for (let e = err; e instanceof Error; e = e.cause) if (e instanceof UserError) return e
+  if (!(err instanceof OpenAI.APIError)) return undefined
+  const make = (m: string) => new UserError(m, { cause: err }), code = String(err.code ?? '')
+  if (code === USAGE_LIMIT || err instanceof OpenAI.RateLimitError) return make('You have reached the limit of your ChatGPT plan for this app. See chatgpt.com/settings/usage, wait for it to reset, or switch this project to another way to connect.')
+  if (code === 'subscription_sharing_user_not_eligible') return make('This ChatGPT account or workspace cannot be used with other apps. Sign in with a different account, or switch this project to another way to connect.')
+  if (PLAN_BUSY.includes(code)) return make('ChatGPT could not check your plan just now. Wait a minute and try again.')
+  if (err instanceof OpenAI.AuthenticationError) return make('ChatGPT did not accept your sign-in. Open Settings, sign out of ChatGPT and sign in again.')
+  if (err instanceof OpenAI.PermissionDeniedError) return make('ChatGPT does not allow this for your account or region. Switch this project to another way to connect.')
+  if (err instanceof OpenAI.NotFoundError) return make('This model is not available on your ChatGPT plan. Pick another model and try again.')
+  return undefined
+}
 
 export function friendlyOpenAiError(err: unknown): Error {
   if (err instanceof UserError || (err instanceof Error && err.name === 'AbortError')) return err
@@ -35,13 +64,14 @@ export function friendlyOpenAiError(err: unknown): Error {
 
 /** The SDK has already used its own quick retries before the request started; this covers the longer waits and broken streams. */
 function retryDelay(err: unknown, attempt: number): number | undefined {
-  if (attempt >= 3 || err instanceof OpenAI.APIUserAbortError || err instanceof UserError) return undefined
+  for (let e = err; e instanceof Error; e = e.cause) if (e instanceof UserError) return undefined
+  if (attempt >= 3 || err instanceof OpenAI.APIUserAbortError) return undefined
   const backoff = [2000, 10_000, 30_000][attempt]
   if (err instanceof OpenAI.APIError) {
-    if (err.code === 'insufficient_quota') return undefined
+    if (err.code === 'insufficient_quota' || err.code === USAGE_LIMIT) return undefined
     if (err instanceof OpenAI.RateLimitError) return Math.max(backoff, 20_000)
     // An error event inside a stream has no status.
-    return err instanceof OpenAI.APIConnectionError || err instanceof OpenAI.InternalServerError || (err.status === undefined && ['server_error', 'rate_limit_exceeded'].includes(String(err.code))) ? backoff : undefined
+    return err instanceof OpenAI.APIConnectionError || err instanceof OpenAI.InternalServerError || (err.status === undefined && ['server_error', 'rate_limit_exceeded', ...PLAN_BUSY].includes(String(err.code))) ? backoff : undefined
   }
   return attempt < 2 ? 500 : undefined
 }
@@ -53,14 +83,14 @@ const user = (content: Content | string): Input => ({ role: 'user', content: typ
 const output = (c: ToolOutput) => typeof c === 'string' ? c : parts(c as Content) as OpenAI.Responses.ResponseFunctionCallOutputItemList
 
 /** One request, streamed. Nothing is stored at OpenAI, so reasoning comes back encrypted and is sent along next time. */
-async function send(client: OpenAI, ctx: JobContext, req: Request): Promise<Response> {
+async function send({ sdk, plan }: Client, ctx: JobContext, req: Request): Promise<Response> {
   const { model, effort } = ctx.project
   for (let attempt = 0; ; attempt++) {
     throwIfAborted(ctx.signal)
     try {
-      const stream = await client.responses.create({
+      const stream = await sdk.responses.create({
         ...req, model, stream: true, store: false, include: ['reasoning.encrypted_content'],
-        reasoning: { effort }, max_output_tokens: 128_000
+        reasoning: { effort }, ...(plan ? {} : { max_output_tokens: 128_000 })
       }, { signal: ctx.signal })
       const writing = new Map<string, string>()
       let last: Response | undefined
@@ -86,7 +116,7 @@ async function send(client: OpenAI, ctx: JobContext, req: Request): Promise<Resp
     } catch (err) {
       if (ctx.signal.aborted) throw abortError()
       const wait = retryDelay(err, attempt)
-      if (wait === undefined) throw friendlyOpenAiError(err)
+      if (wait === undefined) throw (plan && friendlyPlanError(err)) || friendlyOpenAiError(err)
       if (wait >= 2000) ctx.log('warn', err instanceof OpenAI.RateLimitError ? `OpenAI asked us to slow down. Continuing in ${Math.round(wait / 1000)} seconds` : 'ChatGPT is busy or unreachable. Trying again shortly')
       await sleep(wait, ctx.signal)
     }
@@ -98,7 +128,7 @@ const messageOf = (r: Response) => r.output.flatMap(i => i.type === 'message' ? 
 const saidIn = (r: Response) => messageOf(r).map(c => c.type === 'output_text' ? c.text : '').join('')
 const declined = (r: Response) => r.incomplete_details?.reason === 'content_filter' || messageOf(r).some(c => c.type === 'refusal')
 
-export async function structured<T>(client: OpenAI, ctx: JobContext, o: { system: string; content: Content; spec: Spec<T> }): Promise<T> {
+export async function structured<T>(client: Client, ctx: JobContext, o: { system: string; content: Content; spec: Spec<T> }): Promise<T> {
   const { $schema: _, ...schema } = z.toJSONSchema(o.spec.schema) as Record<string, unknown>
   const input: Input[] = [user(o.content)], key = randomUUID()
   let mismatches = 0, corrected = false
@@ -127,7 +157,7 @@ export async function structured<T>(client: OpenAI, ctx: JobContext, o: { system
 }
 
 /** The agent loop. `input` only ever grows, so each request reuses the cached start of the one before. */
-export async function agentLoop(client: OpenAI, ctx: JobContext, box: ToolBox, o: LoopOptions): Promise<{ text: string; ranOut: boolean }> {
+export async function agentLoop(client: Client, ctx: JobContext, box: ToolBox, o: LoopOptions): Promise<{ text: string; ranOut: boolean }> {
   const tools = toolDefs(o.tools).map(t => ({ type: 'function' as const, name: t.name, description: t.description, parameters: t.input_schema as Record<string, unknown>, strict: false }))
   const input: Input[] = [user(o.content)], key = randomUUID()
   let cutOff = 0, text = ''

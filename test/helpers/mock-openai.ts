@@ -15,7 +15,8 @@ export interface MockOpenAi {
   close(): Promise<void>
 }
 
-export async function startMockOpenAi(): Promise<MockOpenAi> {
+/** With `plan`, it behaves as it does for a ChatGPT plan: other tokens, another model list, fewer options. */
+export async function startMockOpenAi(plan = false): Promise<MockOpenAi> {
   let ids = 0
   const seen = new Map<string, any>()
   const mock: MockOpenAi = { url: '', requests: [], violations: [], close: () => new Promise(r => { server.closeAllConnections(); server.close(() => r()) }) }
@@ -24,11 +25,12 @@ export async function startMockOpenAi(): Promise<MockOpenAi> {
     for await (const c of req) raw += c
     const json = (status: number, body: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)) }
     const error = (status: number, code: string, message = code) => json(status, { error: { message, type: code, code, param: null } })
-    if (!String(req.headers.authorization).startsWith('Bearer sk-')) return error(401, 'invalid_api_key')
+    if (!String(req.headers.authorization).startsWith(plan ? 'Bearer plan-' : 'Bearer sk-')) return error(401, 'invalid_api_key')
+    if (req.url === '/v1/models' && plan) return json(200, { models: [['gpt-6.3-astra', 'list'], ['gpt-6.2-sol', 'list'], ['gpt-6-luna', 'hide'], ['gpt-5.5', 'list']].map(([slug, visibility]) => ({ slug, visibility, display_name: slug })) })
     if (req.url === '/v1/models') return json(200, { object: 'list', data: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6-luna', 'gpt-6.4-sol', 'gpt-5.5', 'gpt-4o', 'text-embedding-3-small', 'gpt-6.2-sol-2026-11-01'].map(id => ({ id, object: 'model', created: 1, owned_by: 'openai' })) })
     if (req.url !== '/v1/responses') return error(404, 'not_found')
     const b = JSON.parse(raw), n = mock.requests.push(b) - 1
-    const bad = inspect(b), prev = seen.get(b.prompt_cache_key)
+    const bad = [...inspect(b), ...(plan ? ['max_output_tokens', 'metadata', 'previous_response_id', 'truncation', 'user', 'temperature'].filter(k => k in b) : [])], prev = seen.get(b.prompt_cache_key)
     if (prev && JSON.stringify(b.input.slice(0, prev.length)) !== JSON.stringify(prev)) bad.push('history was edited')
     seen.set(b.prompt_cache_key, b.input)
     if (bad.length) { mock.violations.push(...bad); return error(400, 'invalid_request_error', bad.join('; ')) }

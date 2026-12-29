@@ -1,4 +1,4 @@
-import type { Capture, ChatMessage, CliStatus, CliEngine, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
+import type { Capture, ChatGptStatus, ChatMessage, CliStatus, Deployment, GoLive, ModelInfo, Plan, Project, PublishOptions, Review, SecretKey, Settings, SiteVersion, Stage, Usage, EngineKind, LogEntry, HostKind } from '../shared/types'
 
 /**
  * Seams between main-process modules. Nothing but src/main/index.ts, src/main/app/* and
@@ -38,15 +38,15 @@ export type CaptureSite = (ctx: JobContext, browser: PageBrowser) => Promise<Cap
 // src/main/ai/index.ts
 export interface AiDeps {
   getApiKey(provider: 'anthropic' | 'openai'): Promise<string | undefined>
+  /** The user's ChatGPT sign-in. */
+  chatgpt: { apiBase: string; accessToken(): Promise<string>; status(): ChatGptStatus }
   browser: PageBrowser
   /** Local URL serving ctx.dir/site */
   previewUrl(projectId: string): Promise<string>
 }
 export interface Ai {
   listModels(engine: EngineKind, apiKey?: string): Promise<ModelInfo[]>
-  detectCli(engine: CliEngine): Promise<CliStatus>
-  /** Starts the vendor's own browser sign-in and waits for it. */
-  signInChatGPT(signal: AbortSignal): Promise<void>
+  detectClaudeCode(): Promise<CliStatus>
   review(ctx: JobContext, capture: Capture): Promise<Review>
   plan(ctx: JobContext, capture: Capture, review: Review): Promise<Plan>
   /** Writes ctx.dir/site from scratch. */

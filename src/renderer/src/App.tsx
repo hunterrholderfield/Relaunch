@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, Settings as Gear } from 'lucide-react'
 import type { SettingsView } from '../../shared/types'
 import { api } from './api'
+import { ChatGptWelcome } from './screens/EngineSetup'
 import { Home } from './screens/Home'
 import { NewProject } from './screens/NewProject'
 import { SettingsScreen } from './screens/Settings'
@@ -37,6 +38,7 @@ export function App() {
       {route.at !== 'settings' && <Button kind="quiet" icon={Gear} onClick={openSettings}>Settings</Button>}
     </header>
     {body}
+    {settings.data && <ChatGptWelcome settings={settings.data} />}
   </div>
 }
 /** An old outline with the new page laid over it. */

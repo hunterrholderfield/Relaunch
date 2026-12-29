@@ -9,7 +9,7 @@ import { expect, it } from 'vitest'
 it.skipIf(process.platform !== 'linux').each([true, false])('keeps earlier Curbpeal settings (used before: %s)', async before => {
   const home = await mkdtemp(join(tmpdir(), 'relaunch-e2e-')), old = join(home, 'Curbpeal')
   if (before) { await mkdir(old); await writeFile(join(old, 'settings.json'), JSON.stringify({ projectsDir: join(home, 'my sites') })) }
-  const env = { ...process.env as Record<string, string>, XDG_CONFIG_HOME: home, CURBPEAL_CLAUDE_PATH: join(home, 'none'), CURBPEAL_CODEX_PATH: join(home, 'none') }
+  const env = { ...process.env as Record<string, string>, XDG_CONFIG_HOME: home, CURBPEAL_CLAUDE_PATH: join(home, 'none') }
   delete (env as any).CURBPEAL_USER_DATA; delete (env as any).CURBPEAL_PROJECTS_DIR
   const app = await _electron.launch({ args: ['--no-sandbox', process.cwd()], env })
   try {

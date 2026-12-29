@@ -6,7 +6,7 @@ import { cleanPath, SiteFolder } from '../src/main/ai/files'
 import { sniff } from '../src/main/ai/images'
 import { mergeModels, toUsage } from '../src/main/ai/models'
 import { ToolBox } from '../src/main/ai/tools'
-import { fakeBrowser, makeJob, pngHeader } from './helpers/ai-fixtures'
+import { fakeBrowser, makeJob, noChatGpt, pngHeader } from './helpers/ai-fixtures'
 
 const page = (body: string, head = '', lang = ' lang="en"') => `<!doctype html><html${lang}><head><title>T${body.length}</title><meta name="description" content="d"><meta name="viewport" content="width=device-width">${head}</head><body><main><h1>H</h1>${body}</main></body></html>`
 const run = (files: Record<string, string>, extra: Partial<CheckInput> = {}) => {
@@ -58,7 +58,7 @@ test('paths cannot leave the site folder', async () => {
 })
 
 test('tools: exact edits, and captured files only from capture/', async () => {
-  const box = new ToolBox(job.ctx, { browser: fakeBrowser().browser, getApiKey: async () => '', previewUrl: async () => 'http://127.0.0.1:1' }, { capture: job.capture })
+  const box = new ToolBox(job.ctx, { chatgpt: noChatGpt, browser: fakeBrowser().browser, getApiKey: async () => '', previewUrl: async () => 'http://127.0.0.1:1' }, { capture: job.capture })
   await box.site.clear()
   await box.run('write_file', { path: 'a.html', content: 'one two one $& ' })
   expect(await box.run('edit_file', { path: 'a.html', old_text: 'one', new_text: 'x' })).toMatchObject({ isError: true, content: expect.stringContaining('2 times') })

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createAi } from '../src/main/ai'
 import { resolveShim } from '../src/main/ai/cli'
-import { fakeBrowser, makeJob } from './helpers/ai-fixtures'
+import { fakeBrowser, makeJob, noChatGpt } from './helpers/ai-fixtures'
 
 // A stand-in for the `claude` command. Never the real one.
 const FAKE = String.raw`#!${process.execPath}
@@ -35,7 +35,7 @@ process.stdin.on('data', d => prompt += d).on('end', () => {
 let job: Awaited<ReturnType<typeof makeJob>>, tools: string
 const keys = ['CURBPEAL_CLAUDE_PATH', 'FAKE_LOG', 'FAKE_MODE', 'FAKE_JSON'] as const
 const fake = fakeBrowser()
-const ai = createAi({ getApiKey: async () => undefined, browser: fake.browser, previewUrl: async () => 'http://127.0.0.1:1/' })
+const ai = createAi({ chatgpt: noChatGpt, getApiKey: async () => undefined, browser: fake.browser, previewUrl: async () => 'http://127.0.0.1:1/' })
 const calls = async () => (await fs.readFile(process.env.FAKE_LOG!, 'utf8')).trim().split('\n').map(l => JSON.parse(l))
 const review = { summary: 's', business: { name: 'Oak', industry: 'i', location: null, audience: 'a', offer: 'o', goal: 'g' }, scores: Object.fromEntries(['design', 'content', 'mobile', 'speed', 'seo', 'accessibility', 'conversion', 'trust'].map(k => [k, { score: 140, note: 'n' }])), findings: [{ title: 't', detail: 'd', impact: 'high', page: null, fix: 'f' }], keep: [], facts: [] }
 const plan: any = { headline: 'h', strategy: 's', design: { colors: [] }, pages: [{ file: 'index.html', title: 'Home', purpose: '', replaces: ['/'], sections: [] }], improvements: [], openQuestions: [] }
@@ -53,10 +53,10 @@ afterEach(async () => { for (const k of keys) delete process.env[k]; await fs.rm
 const unix = test.skipIf(process.platform === 'win32')
 
 unix('finds the version and lists models without a key', async () => {
-  expect(await ai.detectCli('claude-code')).toEqual({ found: true, version: '2.1.300', signedIn: true })
+  expect(await ai.detectClaudeCode()).toEqual({ found: true, version: '2.1.300', signedIn: true })
   expect((await ai.listModels('claude-code')).find(m => m.recommended)?.id).toBe('claude-opus-5-6')
   process.env.CURBPEAL_CLAUDE_PATH = path.join(tools, 'missing')
-  expect(await ai.detectCli('claude-code')).toEqual({ found: false })
+  expect(await ai.detectClaudeCode()).toEqual({ found: false })
 })
 
 unix('review runs read-only, with the prompt on stdin and tools locked down', async () => {
@@ -110,7 +110,7 @@ unix('stopping ends the process', async () => {
 
 unix('a signed-out Claude Code is reported, never signed in from here', async () => {
   process.env.FAKE_MODE = 'signed-out'
-  expect(await ai.detectCli('claude-code')).toMatchObject({ found: true, signedIn: false })
+  expect(await ai.detectClaudeCode()).toMatchObject({ found: true, signedIn: false })
   await expect(ai.review(job.ctx, job.capture)).rejects.toThrow(/in Claude Code itself/)
 })
 

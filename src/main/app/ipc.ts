@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent, type SaveDialogOptions } from 'electron'
 import { zipSync } from 'fflate'
 import { CHANNELS, type Api } from '../../shared/ipc'
+import type { ChatGptAccount } from '../ai/chatgpt'
 import { ENGINES } from '../../shared/types'
 import type { Ai, Publisher } from '../contracts'
 import { friendlyError } from './errors'
@@ -14,7 +15,7 @@ import type { Store } from './store'
 
 type Handlers = { [G in keyof typeof CHANNELS]: Pick<Api[G], keyof Api[G]> }
 export interface IpcDeps {
-  store: Store; settings: SettingsStore; runner: Runner; preview: PreviewServers; ai: Ai; publisher: Publisher
+  store: Store; settings: SettingsStore; runner: Runner; preview: PreviewServers; ai: Ai; chatgpt: ChatGptAccount; publisher: Publisher
   window(): BrowserWindow | null
   /** Forgets what was found on this computer, so the next look is fresh. */
   recheckTools(): void
@@ -61,14 +62,19 @@ export function registerIpc(d: IpcDeps): void {
         return settings.view()
       },
       recheck: () => { d.recheckTools(); return settings.view() },
-      signInChatGPT: async () => {
+      signInChatGPT: async (another) => {
         signingIn?.abort()
         const mine = signingIn = new AbortController()
-        try { await ai.signInChatGPT(mine.signal) } finally {
+        try { await d.chatgpt.signIn(mine.signal, another === true) } finally {
           if (signingIn === mine) signingIn = undefined
           d.recheckTools()
         }
         return settings.view()
+      },
+      signOutChatGPT: async () => {
+        const confirmed = await d.chatgpt.signOut()
+        d.recheckTools()
+        return { settings: await settings.view(), confirmed }
       },
       cancelSignIn: async () => signingIn?.abort()
     },

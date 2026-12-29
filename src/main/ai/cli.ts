@@ -3,24 +3,23 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
-import { aiName, type CliStatus, type CliEngine } from '../../shared/types'
+import type { CliStatus } from '../../shared/types'
 import type { JobContext } from '../contracts'
 import { abortError, throwIfAborted, UserError } from './errors'
-import type { TokenCounts } from './models'
 import type { Spec } from './schemas'
 
-/** How to start Claude Code or Codex. Always an executable plus arguments, never a shell command line. */
+/** How to start Claude Code. Always an executable plus arguments, never a shell command line. */
 export interface Cli { file: string; args: string[]; path: string }
 
 const isFile = (p: string) => fs.stat(p).then(s => s.isFile(), () => false)
 const win = process.platform === 'win32'
 
-/** Folders where installers put `claude` and `codex`. Apps started from the Dock or Start menu get a much shorter PATH than a terminal. */
+/** Folders where installers put `claude`. Apps started from the Dock or Start menu get a much shorter PATH than a terminal. */
 async function searchDirs(): Promise<string[]> {
   const home = os.homedir(), env = process.env
   const fromPath = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(d => path.isAbsolute(d))
   const usual = win
-    ? [path.join(home, '.local', 'bin'), env.APPDATA && path.join(env.APPDATA, 'npm'), env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs', 'OpenAI', 'Codex', 'bin'), env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links'), env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'pnpm'), path.join(home, '.volta', 'bin'), path.join(home, '.bun', 'bin')]
+    ? [path.join(home, '.local', 'bin'), env.APPDATA && path.join(env.APPDATA, 'npm'), env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links'), env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'pnpm'), path.join(home, '.volta', 'bin'), path.join(home, '.bun', 'bin')]
     : [path.join(home, '.local', 'bin'), path.join(home, '.claude', 'local'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/snap/bin', '/home/linuxbrew/.linuxbrew/bin', path.join(home, '.npm-global', 'bin'), path.join(home, '.volta', 'bin'), path.join(home, '.bun', 'bin'), path.join(home, 'Library', 'pnpm'), path.join(home, '.local', 'share', 'pnpm'), path.join(home, '.local', 'share', 'mise', 'shims'), path.join(home, '.asdf', 'shims')]
   const nvm = path.join(home, '.nvm', 'versions', 'node')
   const nodes = win ? [] : (await fs.readdir(nvm).catch(() => [] as string[])).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).map(v => path.join(nvm, v, 'bin'))
@@ -39,22 +38,14 @@ export async function resolveShim(cmd: string): Promise<{ file: string; args: st
   return undefined
 }
 
-const PROGRAM: Record<CliEngine, { command: string; override: string }> = {
-  'claude-code': { command: 'claude', override: 'CURBPEAL_CLAUDE_PATH' },
-  codex: { command: 'codex', override: 'CURBPEAL_CODEX_PATH' }
-}
-export const NOT_FOUND: Record<CliEngine, string> = {
-  'claude-code': 'This project runs with Claude Code, which was not found on this computer. Switch the project to another way to connect.',
-  codex: 'ChatGPT sign-in needs OpenAI Codex, which was not found on this computer. Settings shows how to install it. You can also switch this project to another way to connect.'
-}
+export const NOT_FOUND = 'This project runs with Claude Code, which was not found on this computer. Switch the project to another way to connect.'
 
-const cached = new Map<CliEngine, Cli>()
-export async function findCli(engine: CliEngine): Promise<Cli | undefined> {
-  const { command, override: variable } = PROGRAM[engine], override = process.env[variable]
+let cached: Cli | undefined
+export async function findCli(): Promise<Cli | undefined> {
+  const command = 'claude', override = process.env.CURBPEAL_CLAUDE_PATH
   if (override) return await isFile(override) ? { file: override, args: [], path: process.env.PATH ?? '' } : undefined
-  const known = cached.get(engine)
-  if (known && await isFile(known.file)) return known
-  const keep = (c: Cli) => { cached.set(engine, c); return c }
+  if (cached && await isFile(cached.file)) return cached
+  const keep = (c: Cli) => cached = c
   const dirs = await searchDirs()
   const PATH = dirs.join(path.delimiter)
   for (const d of dirs) {
@@ -73,7 +64,7 @@ export async function findCli(engine: CliEngine): Promise<Cli | undefined> {
 }
 
 /** A stray API key in the environment would quietly bill that key instead of using the sign-in the user chose. */
-const KEYS = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY']
+const KEYS = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY']
 export const childEnv = (cli: Cli) => {
   const { CLAUDECODE: _a, CLAUDE_CODE_ENTRYPOINT: _b, ELECTRON_RUN_AS_NODE: _c, NODE_OPTIONS: _d, PATH: _e, Path: _f, ...env } = process.env
   for (const k of KEYS) delete env[k]
@@ -82,51 +73,23 @@ export const childEnv = (cli: Cli) => {
 
 /** Runs a quick question such as --version. Never rejects. */
 export const ask = (cli: Cli, args: string[], timeout = 15_000) => new Promise<{ code: number; out: string }>(resolve => {
-  execFile(cli.file, [...cli.args, ...args], { timeout, env: childEnv(cli), windowsHide: true, maxBuffer: 20_000_000 }, (err, stdout, stderr) =>
-    resolve({ code: err ? typeof err.code === 'number' ? err.code : -1 : 0, out: `${stdout}${args[0] === 'login' ? stderr : ''}` })).stdin?.end()
+  execFile(cli.file, [...cli.args, ...args], { timeout, env: childEnv(cli), windowsHide: true, maxBuffer: 20_000_000 }, (err, stdout) =>
+    resolve({ code: err ? typeof err.code === 'number' ? err.code : -1 : 0, out: String(stdout) })).stdin?.end()
 })
 
 /** Whether the program says it is signed in; undefined when it cannot tell us. */
-async function signedIn(engine: CliEngine, cli: Cli): Promise<boolean | undefined> {
-  if (engine === 'codex') {
-    const { code, out } = await ask(cli, ['login', 'status'])
-    return code === 0 ? true : /not logged in/i.test(out) ? false : undefined
-  }
+async function signedIn(cli: Cli): Promise<boolean | undefined> {
   const { out } = await ask(cli, ['auth', 'status'])
   try { const v = JSON.parse(out).loggedIn; return typeof v === 'boolean' ? v : undefined } catch { return undefined }
 }
 
-export async function cliStatus(engine: CliEngine): Promise<CliStatus> {
-  const cli = await findCli(engine).catch(() => undefined)
+export async function cliStatus(): Promise<CliStatus> {
+  const cli = await findCli().catch(() => undefined)
   if (!cli) return { found: false }
-  const [version, inside] = await Promise.all([ask(cli, ['--version']), signedIn(engine, cli)])
+  const [version, inside] = await Promise.all([ask(cli, ['--version']), signedIn(cli)])
   if (version.code !== 0) return { found: false }
   const number = /\d+\.\d+\.\d+/.exec(version.out)?.[0]
   return { found: true, ...(number ? { version: number } : {}), ...(inside === undefined ? {} : { signedIn: inside }) }
-}
-
-const SIGN_IN_MS = 10 * 60_000
-/**
- * Starts OpenAI's own sign-in for Codex, which opens the user's browser and finishes there. We only wait for it to end:
- * its output, which holds one-time links, is neither read nor shown, and no credential passes through this app.
- */
-export async function signInChatGPT(signal: AbortSignal): Promise<void> {
-  throwIfAborted(signal)
-  const cli = await findCli('codex')
-  if (!cli) throw new UserError(NOT_FOUND.codex)
-  const failed = 'The sign-in did not finish. Try again. If no browser window opens, open a terminal, run "codex login", then choose Check again here.'
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(cli.file, [...cli.args, 'login'], { env: childEnv(cli), stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true, detached: !win })
-    const done = (err?: Error) => { clearTimeout(timer); signal.removeEventListener('abort', cancel); err ? reject(err) : resolve() }
-    const cancel = () => { stop(child); done(new UserError('Sign-in cancelled.')) }
-    const timer = setTimeout(() => { stop(child); done(new UserError(failed)) }, SIGN_IN_MS)
-    signal.addEventListener('abort', cancel, { once: true })
-    if (signal.aborted) return cancel()
-    child.stdin.on('error', () => {})
-    child.on('error', () => done(new UserError('Codex could not be started. Reinstall it and try again.')))
-    child.on('exit', code => done(code === 0 ? undefined : new UserError(failed)))
-  })
-  if (await signedIn('codex', cli) === false) throw new UserError(failed)
 }
 
 export function stop(child: ChildProcess) {
@@ -144,16 +107,13 @@ export interface RunOptions {
   /** Rules for what may be edited, relative to the project folder. Everything else that would need a yes is refused. */
   allow?: string[]
   schema?: Record<string, unknown>
-  /** Picture files to show with the prompt (Codex; Claude Code opens them itself). */
-  images?: string[]
   /** Continue this session. */
   resume?: string
   /** Cost already reported for the session, because a resumed run reports the running total. */
   spent?: number
-  spentTokens?: TokenCounts
   onTool?(name: string, input: Record<string, unknown>): void
 }
-export interface RunResult { text: string; structured?: unknown; sessionId?: string; costUsd: number; /** Codex: tokens so far, because a resumed run reports the running total. */ tokens?: TokenCounts }
+export interface RunResult { text: string; structured?: unknown; sessionId?: string; costUsd: number; }
 
 const PROBLEMS: Record<string, string> = {
   authentication_failed: 'Claude Code is not signed in on this computer. Sign in to it in Claude Code itself, or switch this project to another way to connect, then try again.',
@@ -170,8 +130,8 @@ const IDLE_MS = 20 * 60_000
 /** One headless run of the user's own Claude Code, in the project folder. */
 export async function runClaude(ctx: JobContext, o: RunOptions): Promise<RunResult> {
   throwIfAborted(ctx.signal)
-  const cli = await findCli('claude-code')
-  if (!cli) throw new UserError(NOT_FOUND['claude-code'])
+  const cli = await findCli()
+  if (!cli) throw new UserError(NOT_FOUND)
   // Instructions go in a file and the prompt over stdin: no length limits, nothing for a shell to interpret.
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'curbpeal-'))
   const systemFile = path.join(tmp, 'instructions.md')
@@ -252,12 +212,12 @@ export async function runClaude(ctx: JobContext, o: RunOptions): Promise<RunResu
 }
 
 /** Read-only run that returns data. The schema is also in the prompt, so an answer in plain JSON still counts. */
-export async function structuredCli<T>(ctx: JobContext, run: typeof runClaude, o: { system: string; prompt: string; spec: Spec<T>; images?: string[] }): Promise<T> {
+export async function structuredCli<T>(ctx: JobContext, o: { system: string; prompt: string; spec: Spec<T> }): Promise<T> {
   const { $schema: _, ...schema } = z.toJSONSchema(o.spec.schema) as Record<string, unknown>
   const base = `${o.prompt}\n\nAnswer with the structured result only. If you cannot return it directly, reply with nothing but JSON matching this schema:\n${JSON.stringify(schema)}`
   let prompt = base
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await run(ctx, { system: o.system, prompt, tools: ['Read'], schema, images: o.images })
+    const r = await runClaude(ctx, { system: o.system, prompt, tools: ['Read'], schema })
     let raw = r.structured
     if (raw === undefined) try { raw = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)) } catch { /* handled below */ }
     const parsed = o.spec.schema.safeParse(raw)
@@ -267,5 +227,5 @@ export async function structuredCli<T>(ctx: JobContext, run: typeof runClaude, o
     ctx.log('info', 'Tidying up a few details')
     prompt = `${base}\n\nA first draft exists:\n${JSON.stringify(parsed.data)}\n\nReturn the complete corrected result. Problems to fix:\n- ${problems.join('\n- ')}`
   }
-  throw new UserError(`${aiName(ctx.project.engine)} did not return a usable result. Try again, or pick another model.`)
+  throw new UserError(`Claude did not return a usable result. Try again, or pick another model.`)
 }

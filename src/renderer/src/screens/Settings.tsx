@@ -39,9 +39,12 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
     <main><div className="settings-in">
       {!s.secureStorage && <Note kind="warn" title="Keys are kept for this session only">This computer has no keychain that Relaunch can use, so you will need to enter keys again next time. On Linux, installing GNOME Keyring or KWallet fixes this.</Note>}
       <section><h2 id="s-ai" tabIndex={-1}>Claude and ChatGPT</h2>
-        {(['codex', 'claude-code'] as const).filter(k => k === 'codex' || s.claudeCode.found).map(k => { const st = k === 'codex' ? s.codex : s.claudeCode; return <div key={k} className="secret">
-          <div className="secret-head"><span className="label">{ENGINE_NAME[k]}</span><span className={st.found && st.signedIn !== false ? 'chip chip-ok' : 'chip'}>{!st.found ? 'Not installed' : st.signedIn ? 'Signed in' : st.signedIn === false ? 'Signed out' : 'Installed'}</span></div>
-          {k === 'codex' ? <ChatGptSignIn settings={s} onSettings={setSettings} /> : <ClaudeCode settings={s} onSettings={setSettings} />}</div> })}
+        <div className="secret">
+          <div className="secret-head"><span className="label">{ENGINE_NAME.chatgpt}</span><span className={s.chatgpt.signedIn ? 'chip chip-ok' : 'chip'}>{s.chatgpt.signedIn ? 'Signed in' : 'Not signed in'}</span></div>
+          <ChatGptSignIn settings={s} onSettings={setSettings} /></div>
+        {s.claudeCode.found && <div className="secret">
+          <div className="secret-head"><span className="label">{ENGINE_NAME['claude-code']}</span><span className={s.claudeCode.signedIn !== false ? 'chip chip-ok' : 'chip'}>{s.claudeCode.signedIn ? 'Signed in' : s.claudeCode.signedIn === false ? 'Signed out' : 'Installed'}</span></div>
+          <ClaudeCode settings={s} onSettings={setSettings} /></div>}
         <Secret kind="anthropic" nav={nav} />
         <Secret kind="openai" nav={nav} />
         <h3>Defaults for new projects</h3>

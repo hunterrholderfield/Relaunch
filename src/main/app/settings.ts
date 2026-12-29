@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { ENGINES, type SecretKey, type Settings, type SettingsView } from '../../shared/types'
+import { asEngine, type SecretKey, type Settings, type SettingsView } from '../../shared/types'
 import { writeAtomic } from './files'
 
 /** The OS keychain (Electron safeStorage), injected so this file runs under vitest. */
@@ -13,22 +13,24 @@ export interface SettingsDeps {
   box: SecretBox
   env?: Record<string, string | undefined>
   verify(key: SecretKey, value: string): Promise<void>
-  tools(): Promise<Pick<SettingsView, 'claudeCode' | 'codex' | 'npxFound'>>
+  tools(): Promise<Pick<SettingsView, 'claudeCode' | 'chatgpt' | 'npxFound'>>
 }
 const KEYS: SecretKey[] = ['anthropic', 'openai', 'vercel', 'netlify']
+/** Kept with the keys, but only the app itself reads or writes it. */
+type Stored = SecretKey | 'chatgpt'
 
 export class SettingsStore {
   private saved: Partial<Settings> = {}
   /** Encrypted, base64. */
-  private stored: Partial<Record<SecretKey, string>> = {}
+  private stored: Partial<Record<Stored, string>> = {}
   /** Plain values; the only copy when there is no keychain. */
-  private memory: Partial<Record<SecretKey, string>> = {}
+  private memory: Partial<Record<Stored, string>> = {}
   constructor(private d: SettingsDeps) {}
 
   async load(): Promise<void> {
     this.saved = clean(await readJson(this.d.file))
     const secrets = await readJson(this.d.secretsFile)
-    for (const k of KEYS) if (typeof secrets[k] === 'string') this.stored[k] = secrets[k]
+    for (const k of [...KEYS, 'chatgpt'] as Stored[]) if (typeof secrets[k] === 'string') this.stored[k] = secrets[k]
   }
 
   get(): Settings {
@@ -57,7 +59,7 @@ export class SettingsStore {
     await writeAtomic(this.d.file, JSON.stringify(this.saved, null, 2))
   }
 
-  secret(key: SecretKey): string | undefined {
+  secret(key: Stored): string | undefined {
     if (this.memory[key]) return this.memory[key]
     const enc = this.stored[key]
     if (enc && this.d.box.available()) {
@@ -74,6 +76,11 @@ export class SettingsStore {
       if (/[^\x21-\x7e]/.test(value)) throw new Error('That key contains spaces or unusual characters. Copy it again and paste only the key.')
       await this.d.verify(key, value)
     }
+    await this.keep(key, value)
+  }
+
+  /** Stores without checking. An empty value removes it. */
+  async keep(key: Stored, value: string | undefined): Promise<void> {
     delete this.stored[key]
     if (value) {
       this.memory[key] = value
@@ -96,7 +103,7 @@ function clean(x: unknown): Partial<Settings> {
   const out: Partial<Settings> = {}
   const oneOf = <T extends string>(val: unknown, list: readonly T[]) => list.find((o) => o === val)
   if (typeof v.projectsDir === 'string' && v.projectsDir) out.projectsDir = v.projectsDir
-  const engine = oneOf(v.defaultEngine, ENGINES); if (engine) out.defaultEngine = engine
+  const engine = asEngine(v.defaultEngine); if (engine) out.defaultEngine = engine
   const effort = oneOf(v.defaultEffort, ['low', 'medium', 'high', 'xhigh', 'max'] as const); if (effort) out.defaultEffort = effort
   const host = oneOf(v.defaultHost, ['vercel', 'netlify', 'cloudflare-temp'] as const); if (host) out.defaultHost = host
   if (typeof v.defaultModel === 'string' && v.defaultModel) out.defaultModel = v.defaultModel

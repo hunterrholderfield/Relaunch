@@ -15,7 +15,9 @@ export interface Api {
     recheck(): Promise<SettingsView>
     /** Runs the vendor's own sign-in, which opens the browser. Resolves once signed in; rejects when it fails or is cancelled. */
     /** ChatGPT only: Claude login must never be offered here. */
-    signInChatGPT(): Promise<SettingsView>
+    signInChatGPT(another?: boolean): Promise<SettingsView>
+    /** `confirmed` is false when OpenAI could not be told; the sign-in is gone from this computer either way. */
+    signOutChatGPT(): Promise<{ settings: SettingsView; confirmed: boolean }>
     cancelSignIn(): Promise<void>
   }
   models: { list(engine: EngineKind): Promise<ModelInfo[]> }
@@ -66,7 +68,7 @@ export interface Api {
 
 /** IPC channel is `${group}.${method}`, args passed positionally. Events go over 'event'. */
 export const CHANNELS = {
-  settings: ['get', 'save', 'setSecret', 'chooseProjectsDir', 'recheck', 'signInChatGPT', 'cancelSignIn'],
+  settings: ['get', 'save', 'setSecret', 'chooseProjectsDir', 'recheck', 'signInChatGPT', 'signOutChatGPT', 'cancelSignIn'],
   models: ['list'],
   projects: ['list', 'create', 'get', 'update', 'remove', 'openFolder', 'capture', 'review', 'plan', 'savePlan', 'log', 'chat'],
   run: ['start', 'stop', 'revise', 'restoreVersion'],

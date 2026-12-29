@@ -50,7 +50,7 @@ if (scene !== 'first-run' && scene !== 'empty') {
 let settings: SettingsView = {
   projectsDir: '/Users/sam/Documents/Relaunch', defaultEngine: 'claude-code', defaultModel: 'claude-opus-5-6', defaultEffort: 'high', pauseAfterPlan: true, defaultHost: 'vercel',
   agency: { name: 'Northlight Web', email: 'hello@northlight.example', phone: '01632 960 010', website: 'northlight.example' },
-  secrets: { anthropic: scene !== 'first-run', openai: false, vercel: scene !== 'first-run', netlify: false }, secureStorage: scene !== 'first-run', claudeCode: scene === 'first-run' ? { found: true, version: '2.4.1', signedIn: false } : { found: true, version: '2.4.1', signedIn: true }, codex: { found: false }, npxFound: false
+  secrets: { anthropic: scene !== 'first-run', openai: false, vercel: scene !== 'first-run', netlify: false }, secureStorage: scene !== 'first-run', claudeCode: scene === 'first-run' ? { found: true, version: '2.4.1', signedIn: false } : { found: true, version: '2.4.1', signedIn: true }, chatgpt: { signedIn: false }, npxFound: false
 }
 if (scene === 'first-run') settings.agency = { name: '', email: '', phone: '', website: '' }
 
@@ -99,7 +99,8 @@ export function createMockApi(): Api {
       get: () => answer(() => settings), save: patch => answer(() => settings = { ...settings, ...patch }),
       setSecret: async (key, value) => { await wait(700); if (value.includes('bad')) throw new Error("Error invoking remote method 'settings.setSecret': Error: That key was not accepted. Check that you copied all of it."); settings = { ...settings, secrets: { ...settings.secrets, [key]: !!value } }; return copy(settings) },
       chooseProjectsDir: () => answer(() => settings), recheck: () => answer(() => settings),
-      signInChatGPT: async () => { await wait(2500); const st = { found: true, version: '2.4.1', signedIn: true }; settings = { ...settings, codex: st }; return copy(settings) }, cancelSignIn: async () => undefined
+      signInChatGPT: async () => { await wait(2500); settings = { ...settings, chatgpt: { signedIn: true, email: 'sam@northlight.example' } }; return copy(settings) },
+      signOutChatGPT: async () => { await wait(500); settings = { ...settings, chatgpt: { signedIn: false } }; return { settings: copy(settings), confirmed: true } }, cancelSignIn: async () => undefined
     },
     models: { list: engine => answer(() => { if (scene === 'fail') throw new Error('Could not reach Anthropic. Check your internet connection, then try again.'); return engine === 'api' ? sample.models : sample.models.map(({ inputPrice: _i, outputPrice: _o, ...m }) => m) }, 250) },
     projects: {

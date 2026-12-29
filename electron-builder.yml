@@ -3,7 +3,7 @@ appId: app.curbpeal.desktop
 productName: Relaunch
 directories: { output: dist, buildResources: build }
 # Everything is bundled into out/, so no node_modules are shipped.
-files: ['out/**', 'package.json', '!node_modules/**']
+files: ['out/**', 'package.json', 'LICENSE', '!node_modules/**']
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 npmRebuild: false
 win: { icon: build/icon.png, target: [{ target: nsis, arch: [x64] }] }

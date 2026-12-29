@@ -12,10 +12,11 @@ Node.js 22 or newer.
 
 ## Connect Claude or ChatGPT
 Pick any of these in the app, for all projects or one at a time:
-- **ChatGPT sign-in**: uses your ChatGPT plan through [Codex](https://learn.chatgpt.com/docs/codex/cli), OpenAI's own program.
+- **ChatGPT plan**: choose Continue with ChatGPT and sign in on OpenAI's page. No API key and nothing to install. It uses
+  [OpenAI's sign-in for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), and work counts toward your plan.
 - **Claude API** or **ChatGPT API**: a key from Anthropic or OpenAI, billed per use. The app shows each project's running cost.
 
-The ChatGPT sign-in belongs to Codex: Relaunch never sees or stores your password or session.
+Relaunch never sees your ChatGPT password. The sign-in is stored only on your computer, encrypted like the keys.
 
 Relaunch does not offer a Claude login, because Anthropic does not allow other apps to
 ([its rules](https://code.claude.com/docs/en/legal-and-compliance)). To use Claude, add an API key. If Claude Code is already
@@ -42,3 +43,6 @@ operating system's keychain.
 
 `.github/workflows/build.yml` builds installers for all three systems. They are not signed with a paid certificate, so
 Windows and macOS warn the first time the app is opened.
+
+## Licence
+[MIT](LICENSE).

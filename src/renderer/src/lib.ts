@@ -16,11 +16,12 @@ export const EFFORTS: { value: Effort; label: string }[] = [
   { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }, { value: 'xhigh', label: 'Extra high' }, { value: 'max', label: 'Max' }
 ]
 export const HOST_NAME: Record<HostKind, string> = { vercel: 'Vercel', netlify: 'Netlify', 'cloudflare-temp': 'Temporary link' }
-export const ENGINE_NAME: Record<EngineKind, string> = { 'claude-code': 'Claude Code', codex: 'ChatGPT sign-in', api: 'Claude API', openai: 'ChatGPT API' }
+export const ENGINE_NAME: Record<EngineKind, string> = { 'claude-code': 'Claude Code', chatgpt: 'ChatGPT plan', api: 'Claude API', openai: 'ChatGPT API' }
 export const LINKS = {
   anthropicKeys: 'https://platform.claude.com/settings/keys',
   openaiKeys: 'https://platform.openai.com/api-keys',
-  codex: 'https://learn.chatgpt.com/docs/codex/cli',
+  chatgptUsage: 'https://chatgpt.com/settings/usage',
+  chatgptHelp: 'https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites',
   vercelTokens: 'https://vercel.com/account/settings/tokens',
   netlifyTokens: 'https://app.netlify.com/user/applications#personal-access-tokens',
   node: 'https://nodejs.org/en/download'
@@ -51,14 +52,14 @@ export function nameFromUrl(url: string): string {
 export function engineReady(s: SettingsView, k: EngineKind): boolean {
   if (k === 'api') return s.secrets.anthropic
   if (k === 'openai') return s.secrets.openai
-  // Older versions of these programs cannot say whether they are signed in; running a stage will tell.
-  const cli = k === 'codex' ? s.codex : s.claudeCode
-  return cli.found && cli.signedIn !== false
+  if (k === 'chatgpt') return s.chatgpt.signedIn
+  // Older versions cannot say whether they are signed in; running a stage will tell.
+  return s.claudeCode.found && s.claudeCode.signedIn !== false
 }
 /** Claude Code is only for people who already have it, so it is left out unless it is on this computer or already in use. */
 export const enginesFor = (s: SettingsView, current?: EngineKind) => ENGINES.filter(k => k !== 'claude-code' || s.claudeCode.found || current === k)
 /** The usual way to connect, or the first one that works. */
-export const bestEngine = (s: SettingsView): EngineKind => engineReady(s, s.defaultEngine) ? s.defaultEngine : ENGINES.find(k => engineReady(s, k)) ?? (enginesFor(s).includes(s.defaultEngine) ? s.defaultEngine : 'codex')
+export const bestEngine = (s: SettingsView): EngineKind => engineReady(s, s.defaultEngine) ? s.defaultEngine : ENGINES.find(k => engineReady(s, k)) ?? (enginesFor(s).includes(s.defaultEngine) ? s.defaultEngine : 'chatgpt')
 
 /** Model output and captured pages are untrusted, so only plain hex colours reach a style. */
 export const safeHex = (hex: string | undefined, fallback = '#888888') => hex && /^#([\da-f]{3}|[\da-f]{6})$/i.test(hex.trim()) ? hex.trim() : fallback

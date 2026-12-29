@@ -6,7 +6,7 @@ import { createAi } from '../src/main/ai'
 import { ImageLab, sniff } from '../src/main/ai/images'
 import { lookAt } from '../src/main/ai/shots'
 import type { PageBrowser } from '../src/main/contracts'
-import { makeJob, serve } from './helpers/ai-fixtures'
+import { makeJob, noChatGpt, serve } from './helpers/ai-fixtures'
 import { startMockAnthropic } from './helpers/mock-anthropic'
 
 /** Runs only where a Chrome is installed: exercises the scripts we inject into pages. */
@@ -27,7 +27,7 @@ const browser: PageBrowser = {
   },
   dispose: async () => {}
 }
-beforeAll(async () => { if (chrome) b = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] }) })
+beforeAll(async () => { if (chrome) b = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] }) }, 60_000)
 afterAll(async () => { await b?.close() })
 
 real('measures overflow, contrast and broken images, and walks a long page', async () => {
@@ -73,7 +73,7 @@ real('the mock model builds a site that renders without measured problems', asyn
     await p.evaluate('document.body.style.cssText = "margin:0;height:1200px;background:repeating-radial-gradient(circle at 30% 40%,#7a4a21 0 9px,#c79a63 9px 21px,#3d2712 21px 30px)"')
     await fs.writeFile(path.join(job.dir, 'capture/assets/workshop.png'), await p.screenshot({ quality: 95 }))
     await p.close()
-    const ai = createAi({ getApiKey: async () => 'sk-test', browser, previewUrl: async () => srv.url })
+    const ai = createAi({ chatgpt: noChatGpt, getApiKey: async () => 'sk-test', browser, previewUrl: async () => srv.url })
     const r = await ai.review(job.ctx, job.capture), plan = await ai.plan(job.ctx, job.capture, r)
     await ai.build(job.ctx, job.capture, r, plan)
     expect(await fs.readdir(path.join(job.dir, 'site/assets'))).toContain('main-photo.webp')

@@ -15,7 +15,10 @@ const usage = { inputTokens: 1, outputTokens: 2, cacheReadTokens: 0, cacheWriteT
 const put = async (ctx: JobContext, text: string) => { await mkdir(join(ctx.dir, 'site'), { recursive: true }); await writeFile(join(ctx.dir, 'site/index.html'), text) }
 const home = () => readFile(join(store.siteDir(id), 'index.html'), 'utf8')
 const statuses = async () => Object.values((await store.get(id)).stages).map((s) => s.status).join(' ')
-const hang = (ctx: JobContext) => new Promise<never>((_, reject) => ctx.signal.addEventListener('abort', () => reject(new Error('socket closed'))))
+const hang = (ctx: JobContext) => new Promise<never>((_, reject) => {
+  const stop = () => reject(new Error('socket closed'))
+  if (ctx.signal.aborted) stop(); else ctx.signal.addEventListener('abort', stop) // the test may stop it before it gets here
+})
 const until = async (test: () => boolean) => { while (!test()) await new Promise((r) => setTimeout(r, 5)) }
 
 beforeEach(async () => {

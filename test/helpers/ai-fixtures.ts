@@ -33,6 +33,9 @@ export const capture = (over: Partial<Capture> = {}): Capture => ({
   metrics: { homeLoadMs: 4100, homeBytes: 3_000_000, homeRequests: 80, https: true, mobileFriendly: false, brokenLinks: [] }, warnings: [], ...over
 })
 
+/** Nobody is signed in to ChatGPT. */
+export const noChatGpt = { apiBase: 'http://127.0.0.1:1', accessToken: async (): Promise<string> => { throw new Error('not signed in') }, status: () => ({ signedIn: false }) }
+
 export async function makeJob(over: Partial<JobContext['project']> = {}) {
   const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'curbpeal-ai-')))
   const c = capture()

@@ -103,7 +103,7 @@ describe('SettingsStore', () => {
   const make = (available: boolean, env = {}) => new SettingsStore({
     file: join(root, 'settings.json'), secretsFile: join(root, 'secrets.json'), defaultProjectsDir: '/p', env,
     box: { available: () => available, encrypt: (t) => Buffer.from([...t].reverse().join('')), decrypt: (b) => [...b.toString()].reverse().join('') },
-    verify: async (_k, v) => { if (v === 'bad') throw new Error('Not accepted') }, tools: async () => ({ claudeCode: { found: false }, codex: { found: false }, npxFound: false })
+    verify: async (_k, v) => { if (v === 'bad') throw new Error('Not accepted') }, tools: async () => ({ claudeCode: { found: false }, chatgpt: { signedIn: false }, npxFound: false })
   })
   it('stores secrets encrypted, verifies first, and shows only whether they are set', async () => {
     const s = make(true); await s.load()

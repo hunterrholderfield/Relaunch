@@ -5,12 +5,12 @@ import { createAi } from '../src/main/ai'
 import { checkSite } from '../src/main/ai/check'
 import { SiteFolder } from '../src/main/ai/files'
 import type { AiDeps } from '../src/main/contracts'
-import { fakeBrowser, makeJob } from './helpers/ai-fixtures'
+import { fakeBrowser, makeJob, noChatGpt } from './helpers/ai-fixtures'
 import { startMockAnthropic, type MockAnthropic } from './helpers/mock-anthropic'
 
 let mock: MockAnthropic, job: Awaited<ReturnType<typeof makeJob>>, fake: ReturnType<typeof fakeBrowser>
 const saved = process.env.ANTHROPIC_BASE_URL
-const ai = (over: Partial<AiDeps> = {}) => createAi({ getApiKey: async () => 'sk-test', browser: fake.browser, previewUrl: async () => 'http://127.0.0.1:1/', ...over })
+const ai = (over: Partial<AiDeps> = {}) => createAi({ chatgpt: noChatGpt, getApiKey: async () => 'sk-test', browser: fake.browser, previewUrl: async () => 'http://127.0.0.1:1/', ...over })
 beforeEach(async () => { mock = await startMockAnthropic(); process.env.ANTHROPIC_BASE_URL = mock.url; job = await makeJob(); fake = fakeBrowser() })
 afterEach(async () => { await mock.close(); await job.clean(); saved === undefined ? delete process.env.ANTHROPIC_BASE_URL : process.env.ANTHROPIC_BASE_URL = saved })
 const all = async () => { const a = ai(), r = await a.review(job.ctx, job.capture), p = await a.plan(job.ctx, job.capture, r); return { a, r, p } }
@@ -141,7 +141,7 @@ test('errors become plain messages', async () => {
   expect(await fail(404, 'not_found_error')).toMatch(/not available to your API key/)
   mock.override = () => ({ stop_reason: 'refusal', content: [] })
   await expect(ai().review(job.ctx, job.capture)).rejects.toThrow(/automated safety check/)
-  await expect(ai({ getApiKey: async () => undefined }).review(job.ctx, job.capture)).rejects.toThrow(/Add your Anthropic API key/)
+  await expect(ai({ chatgpt: noChatGpt, getApiKey: async () => undefined }).review(job.ctx, job.capture)).rejects.toThrow(/Add your Anthropic API key/)
 })
 
 test('stopping cancels a silent stream at once', async () => {
@@ -165,7 +165,7 @@ test('model list: live, filtered, newest of each tier first; static without a ke
   const list = await ai().listModels('api')
   expect(list.map(m => m.id)).toEqual(['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-opus-5-5'])
   expect(list[0]).toMatchObject({ recommended: true, inputPrice: 4, outputPrice: 20 })
-  expect((await ai({ getApiKey: async () => undefined }).listModels('api')).map(m => m.id)).toContain('claude-fable-5-2')
+  expect((await ai({ chatgpt: noChatGpt, getApiKey: async () => undefined }).listModels('api')).map(m => m.id)).toContain('claude-fable-5-2')
   await expect(ai().listModels('api', 'nonsense')).rejects.toThrow(/did not accept the API key/)
-  expect((await ai({ getApiKey: async () => 'nonsense' }).listModels('api')).length).toBe(4)
+  expect((await ai({ chatgpt: noChatGpt, getApiKey: async () => 'nonsense' }).listModels('api')).length).toBe(4)
 })

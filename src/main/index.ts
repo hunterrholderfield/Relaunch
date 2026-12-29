@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, Menu, nativeTheme, safeStorage, session, type MenuItemConstructorOptions } from 'electron'
 import type { AppEvent, SettingsView } from '../shared/types'
 import { createAi } from './ai'
+import { ChatGptAccount } from './ai/chatgpt'
 import { openExternal, registerIpc } from './app/ipc'
 import { registerMediaScheme, serveMedia } from './app/protocol'
 import { Runner } from './app/runner'
@@ -62,7 +63,7 @@ async function start() {
   let ai!: Ai
   let publisher!: Publisher
   const pathReady = useShellPath()
-  let tools: { at: number; value: Promise<Pick<SettingsView, 'claudeCode' | 'codex' | 'npxFound'>> } | undefined
+  let tools: { at: number; value: Promise<Pick<SettingsView, 'claudeCode' | 'npxFound'>> } | undefined
   const settings = new SettingsStore({
     file: join(app.getPath('userData'), 'settings.json'),
     secretsFile: join(app.getPath('userData'), 'secrets.json'),
@@ -79,23 +80,27 @@ async function start() {
         tools = {
           at: Date.now(),
           value: pathReady.then(async () => {
-            const [claudeCode, codex, hosts] = await Promise.all([
-              ai.detectCli('claude-code').catch(() => ({ found: false })), ai.detectCli('codex').catch(() => ({ found: false })), publisher.hosts().catch(() => [])])
-            return { claudeCode, codex, npxFound: hosts.some((h) => h.kind === 'cloudflare-temp' && h.ready) }
+            const [claudeCode, hosts] = await Promise.all([
+              ai.detectClaudeCode().catch(() => ({ found: false })), publisher.hosts().catch(() => [])])
+            return { claudeCode, npxFound: hosts.some((h) => h.kind === 'cloudflare-temp' && h.ready) }
           })
         }
       }
-      return tools.value
+      return tools.value.then((t) => ({ ...t, chatgpt: chatgpt.status() }))
     }
   })
   await settings.load()
+  const chatgpt = new ChatGptAccount({
+    file: join(app.getPath('userData'), 'chatgpt.json'), openBrowser: openExternal,
+    readTokens: () => settings.secret('chatgpt'), writeTokens: (t) => settings.keep('chatgpt', t)
+  })
 
   const emit = (e: AppEvent) => { if (win && !win.isDestroyed()) win.webContents.send('event', e) }
   const store = new Store(settings.get().projectsDir, (project) => emit({ type: 'project', project }))
   await store.recover().catch((e) => console.error('Could not check the projects folder', e))
   const preview = new PreviewServers((id) => store.siteDir(id))
   const browser = createBrowser()
-  ai = createAi({ getApiKey: async (provider) => settings.secret(provider), browser, previewUrl: (id) => preview.url(id) })
+  ai = createAi({ getApiKey: async (provider) => settings.secret(provider), chatgpt, browser, previewUrl: (id) => preview.url(id) })
   publisher = createPublisher({ getSecret: async (k) => settings.secret(k), getSettings: async () => settings.get() })
   const runner = new Runner({ store, ai, publisher, browser, capture: captureSite, emit })
 
@@ -107,7 +112,7 @@ async function start() {
 
   serveMedia((id) => store.dir(id))
   registerIpc({
-    store, settings, runner, preview, ai, publisher, window: () => win, recheckTools: () => { tools = undefined },
+    store, settings, runner, preview, ai, chatgpt, publisher, window: () => win, recheckTools: () => { tools = undefined },
     trusted: (e) => !!win && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && isAppPage(e.senderFrame.url)
   })
   // The interface only needs to copy text; previewed sites get nothing.

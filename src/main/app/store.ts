@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { appendFile, mkdir, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { mediaUrl } from '../../shared/ipc'
-import { ENGINES } from '../../shared/types'
+import { asEngine } from '../../shared/types'
 import type {
   Capture, ChatMessage, LogEntry, NewProjectInput, Plan, Project, ProjectSummary, Review, SiteVersion, Stage, StageState
 } from '../../shared/types'
@@ -51,7 +51,7 @@ function parseProject(id: string, raw: string): Project | null {
     stages[s] = isObject(v) && ['idle', 'running', 'done', 'error'].includes(v.status as string) ? v as StageState : { status: 'idle' }
   }
   return {
-    ...p, id, name: p.name, sourceUrl: p.sourceUrl, brief: p.brief ?? '', engine: ENGINES.find((e) => e === p.engine) ?? 'api', model: p.model ?? 'claude-opus-5-6',
+    ...p, id, name: p.name, sourceUrl: p.sourceUrl, brief: p.brief ?? '', engine: asEngine(p.engine) ?? 'api', model: p.model ?? 'claude-opus-5-6',
     effort: p.effort ?? 'medium', pauseAfterPlan: p.pauseAfterPlan ?? true, createdAt: p.createdAt ?? now, updatedAt: p.updatedAt ?? now, stages,
     usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0, ...p.usage },
     versions: Array.isArray(p.versions) ? p.versions : []
@@ -271,7 +271,7 @@ export type ProjectPatch = Partial<Pick<Project, 'name' | 'brief' | 'engine' | '
 function applyPatch(p: Project, x: ProjectPatch): void {
   if (typeof x.name === 'string' && x.name.trim()) p.name = x.name.trim().slice(0, 120)
   if (typeof x.brief === 'string') p.brief = x.brief.slice(0, 20_000)
-  if (x.engine && ENGINES.includes(x.engine)) p.engine = x.engine
+  const engine = asEngine(x.engine); if (engine) p.engine = engine
   if (typeof x.model === 'string' && /^[\w.:[\]-]{1,100}$/.test(x.model)) p.model = x.model
   if (x.effort && EFFORTS.includes(x.effort)) p.effort = x.effort
   if (typeof x.pauseAfterPlan === 'boolean') p.pauseAfterPlan = x.pauseAfterPlan

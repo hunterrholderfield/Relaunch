@@ -3,11 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { startMockAnthropic, type MockAnthropic } from '../helpers/mock-anthropic'
+import { mockChatGptAuth } from '../helpers/mock-chatgpt-auth'
+import { startMockOpenAi, type MockOpenAi } from '../helpers/mock-openai'
 import { OLD_SITE, serve } from '../helpers/serve'
 
 /** The real built app, start to finish. Only the outside world (Anthropic, Vercel, DNS) is pretended. Needs `npm run build` and a display. */
-let app: ElectronApplication, page: Page, mock: MockAnthropic, old: Awaited<ReturnType<typeof serve>>, home: string
+let app: ElectronApplication, page: Page, mock: MockAnthropic, old: Awaited<ReturnType<typeof serve>>, home: string, auth: ReturnType<typeof mockChatGptAuth>, authServer: Server, openai: MockOpenAi
 const shots = process.env.E2E_SHOTS
 const shot = async (name: string) => { if (shots) await page.screenshot({ path: join(shots, `${name}.png`) }) }
 const problems: string[] = []
@@ -23,26 +27,33 @@ fs.appendFileSync(${JSON.stringify(join(home, 'claude-calls'))}, a + '\\n')
 if (a === '--version') console.log('2.1.358 (Claude Code)')
 if (a === 'auth status') console.log(JSON.stringify({ loggedIn: false }))
 `, { mode: 0o755 })
-  // Stands in for Codex: signed out until its own sign-in has run.
-  await writeFile(join(home, 'codex'), `#!${process.execPath}
-const fs = require('fs'), flag = ${JSON.stringify(join(home, 'signed-in'))}, a = process.argv.slice(2).join(' ')
-if (a === '--version') console.log('codex-cli 0.180.0')
-if (a === 'login status') { const ok = fs.existsSync(flag); console.error(ok ? 'Logged in using ChatGPT' : 'Not logged in'); process.exit(ok ? 0 : 1) }
-if (a === 'login') setTimeout(() => fs.writeFileSync(flag, ''), 1500)
-if (a.startsWith('debug')) console.log(JSON.stringify({ models: [{ slug: 'gpt-6.2-sol', visibility: 'list', input_modalities: ['text', 'image'] }] }))
-`, { mode: 0o755 })
-  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'claude'), CURBPEAL_CODEX_PATH: join(home, 'codex') }
+  // OpenAI's sign-in and the browser a person would use for it.
+  auth = mockChatGptAuth()
+  openai = await startMockOpenAi(true)
+  authServer = createServer(async (req, res) => {
+    let raw = ''
+    for await (const c of req) raw += c
+    const { open, url, init } = JSON.parse(raw)
+    if (open) { await new Promise(r => setTimeout(r, 1000)); await auth.browser(open); return void res.end() }
+    const r = await auth.fetch(url, init)
+    res.writeHead(r.status, { 'content-type': 'application/json' }).end(await r.text())
+  })
+  await new Promise<void>(r => authServer.listen(0, '127.0.0.1', r))
+  const env: Record<string, string> = { ...process.env as Record<string, string>, ANTHROPIC_BASE_URL: mock.url, CURBPEAL_USER_DATA: join(home, 'data'), CURBPEAL_PROJECTS_DIR: join(home, 'projects'), CURBPEAL_CLAUDE_PATH: join(home, 'claude') }
   delete env.ANTHROPIC_API_KEY; delete env.OPENAI_API_KEY
   app = await _electron.launch({ args: ['--no-sandbox', process.cwd()], env })
   page = await app.firstWindow()
   page.on('pageerror', e => problems.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
-  await app.evaluate((_e, sourceIp) => {
+  await app.evaluate(({ shell }, { sourceIp, authUrl, openaiUrl }) => {
     const real = globalThis.fetch, json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } })
     const g = globalThis as any
     g.deploys = []; g.switched = false
+    shell.openExternal = async url => { void real(authUrl, { method: 'POST', body: JSON.stringify({ open: url }) }) }
     globalThis.fetch = (async (input: any, init: any = {}) => {
       const u = new URL(typeof input === 'string' ? input : input.url ?? String(input)), method = init.method ?? 'GET'
+      if (u.hostname === 'auth.openai.com') return real(authUrl, { method: 'POST', body: JSON.stringify({ url: u.href, init: { method, body: init.body } }) })
+      if (u.hostname === 'api.openai.com') return real(u.href.replace('https://api.openai.com/v1', openaiUrl), init)
       if (u.hostname === 'api.vercel.com') {
         if (new Headers(init.headers).get('authorization') !== 'Bearer vercel-token') return json({ error: { code: 'forbidden', message: 'Not authorized' } }, 403)
         if (u.pathname === '/v2/user') return json({ user: { id: 'u' } })
@@ -68,23 +79,26 @@ if (a.startsWith('debug')) console.log(JSON.stringify({ models: [{ slug: 'gpt-6.
       }
       return real(input, init)
     }) as typeof fetch
-  }, '203.0.113.9')
+  }, { sourceIp: '203.0.113.9', authUrl: `http://127.0.0.1:${(authServer.address() as AddressInfo).port}/`, openaiUrl: openai.url })
 }, 60_000)
 afterAll(async () => {
-  await app?.close(); await mock?.close(); await old?.close()
+  await app?.close(); await mock?.close(); await openai?.close(); authServer?.close(); await old?.close()
   await rm(home, { recursive: true, force: true })
 })
 
 it('goes from an old website to a live replacement', async () => {
-  // ChatGPT sign-in runs OpenAI's own program, then the app is ready. Claude login is never offered.
-  await page.getByRole('heading', { name: 'ChatGPT sign-in' }).waitFor()
+  // ChatGPT sign-in happens in the browser, then the app is ready. Claude login is never offered.
+  await page.getByRole('heading', { name: 'ChatGPT plan' }).waitFor()
   await shot('01-setup')
   expect(await page.getByText('not signed in. Relaunch cannot').count()).toBe(1)
   expect(await page.getByRole('button', { name: /Claude/ }).count()).toBe(0)
-  await page.getByRole('button', { name: 'Sign in with ChatGPT' }).click()
+  await page.getByRole('button', { name: 'Continue with ChatGPT' }).click()
   await page.getByText('Your browser is opening').waitFor()
   await shot('01-signing-in')
   await page.locator('.setup').waitFor({ state: 'detached' })
+  await shot('01-welcome')
+  await page.getByRole('button', { name: 'Got it' }).click()
+  expect(await readFile(join(home, 'data', 'chatgpt.json'), 'utf8')).not.toMatch(/plan-|refresh-/)
 
   await page.getByLabel('What website are we replacing?').fill(old.url)
   await page.getByRole('button', { name: 'Continue' }).click()

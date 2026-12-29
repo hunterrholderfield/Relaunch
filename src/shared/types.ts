@@ -5,15 +5,17 @@ export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 /**
  * 'claude-code' = Anthropic's own `claude` program, if the user already has it and signed in to it themselves. Anthropic does
  * not let other apps offer Claude login, so nothing here may start that sign-in or suggest it.
- * 'codex' = ChatGPT sign-in through OpenAI's own `codex` program. 'api' = Anthropic API key. 'openai' = OpenAI API key.
+ * 'chatgpt' = the user's ChatGPT plan, through OpenAI's sign-in for open-source apps. 'api' = Anthropic API key. 'openai' = OpenAI API key.
  */
-export type EngineKind = 'claude-code' | 'codex' | 'api' | 'openai'
-/** Engines that run a vendor's program with the user's own sign-in. The app never sees those credentials. */
-export type CliEngine = 'claude-code' | 'codex'
-export const ENGINES: readonly EngineKind[] = ['claude-code', 'codex', 'api', 'openai']
-export const isCli = (e: unknown): e is CliEngine => e === 'claude-code' || e === 'codex'
-export const aiName = (e: EngineKind) => e === 'codex' || e === 'openai' ? 'ChatGPT' : 'Claude'
+export type EngineKind = 'claude-code' | 'chatgpt' | 'api' | 'openai'
+export const ENGINES: readonly EngineKind[] = ['claude-code', 'chatgpt', 'api', 'openai']
+/** Engines that use up a plan instead of costing money per request. */
+export const onPlan = (e: EngineKind) => e === 'claude-code' || e === 'chatgpt'
+/** Reads a stored engine. Until v0.3.0 the ChatGPT plan went through Codex. */
+export const asEngine = (v: unknown) => ENGINES.find(k => k === (v === 'codex' ? 'chatgpt' : v))
+export const aiName = (e: EngineKind) => e === 'chatgpt' || e === 'openai' ? 'ChatGPT' : 'Claude'
 export interface CliStatus { found: boolean; version?: string; /** Absent when the program is too old to say. */ signedIn?: boolean }
+export interface ChatGptStatus { signedIn: boolean; email?: string }
 export interface ModelInfo {
   id: string
   name: string
@@ -187,7 +189,7 @@ export interface SettingsView extends Settings {
   /** false when the OS offers no keychain; secrets are then kept for this session only. */
   secureStorage: boolean
   claudeCode: CliStatus
-  codex: CliStatus
+  chatgpt: ChatGptStatus
   npxFound: boolean
 }
 

@@ -2,13 +2,12 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createAi } from '../src/main/ai'
-import { explain } from '../src/main/ai/codex'
 import { mergeOpenAiModels, openAiUsage } from '../src/main/ai/models'
-import { fakeBrowser, makeJob } from './helpers/ai-fixtures'
+import { fakeBrowser, makeJob, noChatGpt } from './helpers/ai-fixtures'
 import { startMockOpenAi, type MockOpenAi } from './helpers/mock-openai'
 
 let job: Awaited<ReturnType<typeof makeJob>>, mock: MockOpenAi
-const ai = createAi({ getApiKey: async p => p === 'openai' ? 'sk-test' : undefined, browser: fakeBrowser().browser, previewUrl: async () => 'http://127.0.0.1:1/' })
+const ai = createAi({ chatgpt: noChatGpt, getApiKey: async p => p === 'openai' ? 'sk-test' : undefined, browser: fakeBrowser().browser, previewUrl: async () => 'http://127.0.0.1:1/' })
 beforeEach(async () => { mock = await startMockOpenAi(); process.env.OPENAI_BASE_URL = mock.url; job = await makeJob({ engine: 'openai', model: 'gpt-6.2-sol' }) })
 afterEach(async () => { delete process.env.OPENAI_BASE_URL; expect(mock.violations).toEqual([]); await mock.close(); await job.clean() })
 
@@ -58,10 +57,4 @@ test('an answer that was cut off is asked for again; a failed response is retrie
 
 test('long prompts cost more', () => {
   expect(openAiUsage('gpt-6.2-sol', { input: 300_000, output: 1000, cacheRead: 0, cacheWrite: 0 }).costUsd).toBeCloseTo(0.3 * 4 + 0.015)
-})
-
-test('Codex messages become plain words', () => {
-  expect(explain('unexpected status 401 Unauthorized: x, url: http://a')).toMatch(/not signed in to ChatGPT/)
-  expect(explain("You've hit your usage limit.")).toMatch(/usage limit/)
-  expect(explain("The 'x' model is not supported when using Codex with a ChatGPT account.")).toMatch(/model is not available/)
 })

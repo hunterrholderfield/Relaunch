@@ -119,10 +119,9 @@ export function mergeOpenAiModels(ids: string[]): ModelInfo[] {
   return list
 }
 
-/** `t` is one request, or with perRequest false the sum of several, which says nothing about the size of any one prompt. */
-export function openAiUsage(model: string, t: TokenCounts, perRequest = true): Usage {
+export function openAiUsage(model: string, t: TokenCounts): Usage {
   const p = (OPENAI[model] ?? Object.entries(OPENAI).find(([id]) => parseGpt(id)!.family === parseGpt(model)?.family)?.[1])?.price
-  const long = perRequest && t.input + t.cacheRead + t.cacheWrite > 272_000
+  const long = t.input + t.cacheRead + t.cacheWrite > 272_000
   const cost = p ? ((t.input * p.input + t.cacheRead * p.cacheRead + t.cacheWrite * p.cacheWrite) * (long ? 2 : 1) + t.output * p.output * (long ? 1.5 : 1)) / 1e6 : 0
   return { inputTokens: t.input, outputTokens: t.output, cacheReadTokens: t.cacheRead, cacheWriteTokens: t.cacheWrite, costUsd: cost }
 }
